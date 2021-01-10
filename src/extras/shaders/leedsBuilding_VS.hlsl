@@ -2,7 +2,6 @@
 
 #define surfEmissive (surfProps.w)
 
-
 float4		emissive	: register(c41);
 float4		ambient		: register(c42);
 
