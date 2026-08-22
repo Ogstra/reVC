@@ -278,6 +278,9 @@ enum Config {
 #endif
 
 #define FIX_BUGS		// fixes bugs that we've came across during reversing. You can undefine this only on release builds.
+#define FIXED_TIMESTEP_SIM	// gate for the fixed-30Hz-tick simulation architecture (see docs/decisions/0001-no-timestep-multipliers.md).
+                                // No-op until Phase 3 wraps CGame::Process in the tick loop; exists now so old/new architectures
+                                // can be compiled from the same source for A/B comparison.
 #define MORE_LANGUAGES		// Add more translations to the game
 #define COMPATIBLE_SAVES // this allows changing structs while keeping saves compatible, and keeps saves compatible between platforms
 #define FIX_INCOMPATIBLE_SAVES // try to fix incompatible saves, requires COMPATIBLE_SAVES
