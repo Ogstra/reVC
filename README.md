@@ -4,7 +4,7 @@
 
 ## About this fork
 
-Fork of re3/reVC with physics fixes for high framerates. Vehicle wheel spin, grip, boat controls, and collision forces are now scaled by a delta-time tick system (`CTimer::GetTimeStepFix`), keeping behavior consistent above 30 FPS without affecting low-framerate gameplay.
+Fork of re3/reVC aiming to make physics behave the same at any framerate as they do at 30 FPS. Physics currently match upstream (an earlier attempt at scaling forces by `CTimer::GetTimeStepFix` was reverted — see [`docs/decisions/0001-no-timestep-multipliers.md`](docs/decisions/0001-no-timestep-multipliers.md)); a fixed-30Hz-tick simulation architecture is planned for upcoming phases.
 
 ## Intro
 
@@ -20,7 +20,7 @@ We cannot build for PS2 or Xbox yet. If you're interested in doing so, get in to
 ## Installation
 
 - reVC requires game assets to work, so you **must** own [a copy of GTA Vice City](https://store.steampowered.com/app/12110/Grand_Theft_Auto_Vice_City/).
-- Build reVC from source (see below) or download upstream builds from [GTAmodding/re3](https://github.com/GTAmodding/re3/tree/miami) (note: those builds do not include the physics fixes from this fork).
+- Build reVC from source (see below) or download upstream builds from [GTAmodding/re3](https://github.com/GTAmodding/re3/tree/miami).
 - Extract the downloaded zip over your GTA VC directory and run reVC. The zip includes the binary, updated and additional gamefiles and in case of OpenAL the required dlls.
 
 ## Screenshots
