@@ -365,3 +365,6 @@ src/extras/GitSHA1.cpp
 
 # CMake build directories
 build-cmake*/
+
+# GSD planning artifacts (never committed)
+.planning/
