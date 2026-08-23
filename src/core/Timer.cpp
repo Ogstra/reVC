@@ -6,6 +6,8 @@
 #include "Record.h"
 #include "Timer.h"
 #include "SpecialFX.h"
+#include "main.h"
+#include "HeadlessTest.h"
 
 uint32 CTimer::m_snTimeInMilliseconds;
 uint32 CTimer::m_snTimeInMillisecondsPauseMode = 1;
@@ -96,19 +98,23 @@ void CTimer::Update(void)
 	double dblUpdInMs;
 
 	m_snPreviousTimeInMilliseconds = m_snTimeInMilliseconds;
-	
+
+	if (gbHeadlessTest) {
+		dblUpdInMs = gHeadlessForcedFrameTimeMs;
+		frameTime = dblUpdInMs * ms_fTimeScale;
+	} else
 #ifdef _WIN32
 	if ( (double)_nCyclesPerMS != 0.0 )
 	{
 		LARGE_INTEGER pc;
 		QueryPerformanceCounter(&pc);
-		
+
 		int32 updInCycles = (pc.LowPart - _oldPerfCounter.LowPart); // & 0x7FFFFFFF; pointless
-		
+
 		_oldPerfCounter = pc;
-		
+
 		float updInCyclesScaled = GetIsPaused() ? updInCycles : updInCycles * ms_fTimeScale;
-		
+
 		frameTime = updInCyclesScaled / (double)_nCyclesPerMS;
 
 		dblUpdInMs = (double)updInCycles / (double)_nCyclesPerMS;
@@ -117,11 +123,11 @@ void CTimer::Update(void)
 #endif
 	{
 		RsTimerType timer = RsTimer();
-		
+
 		RsTimerType updInMs = timer - oldPcTimer;
-		
+
 		frameTime = (double)updInMs * ms_fTimeScale;
-		
+
 		oldPcTimer = timer;
 
 		dblUpdInMs = (double)updInMs;

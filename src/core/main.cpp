@@ -91,6 +91,7 @@ float FramesPerSecond = 30.0f;
 
 bool gbPrintShite = false;
 bool gbModelViewer;
+bool gbHeadlessTest;
 #ifdef TIMEBARS
 bool gbShowTimebars;
 #endif

@@ -12,6 +12,7 @@
 #include "platform.h"
 #include "main.h"
 #include "MemoryHeap.h"
+#include "HeadlessTest.h"
 
 static RwBool               DefaultVideoMode = TRUE;
 
@@ -150,6 +151,17 @@ rsCommandLine(RwChar *arg)
 static RwBool
 rsPreInitCommandLine(RwChar *arg)
 {
+	static bool sExpectHeadlessPath = false;
+
+	if ( sExpectHeadlessPath )
+	{
+		gHeadlessScenarioPath = arg;
+		gbHeadlessTest = TRUE;
+		sExpectHeadlessPath = false;
+
+		return TRUE;
+	}
+
 	if( !strcmp(arg, RWSTRING("-vms")) )
 	{
 		DefaultVideoMode = FALSE;
@@ -164,6 +176,12 @@ rsPreInitCommandLine(RwChar *arg)
 		return TRUE;
 	}
 #endif
+	if (!strcmp(arg, RWSTRING("-headless-test")))
+	{
+		sExpectHeadlessPath = true;
+
+		return TRUE;
+	}
 	return FALSE;
 }
 

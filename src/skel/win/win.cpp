@@ -82,6 +82,7 @@ static psGlobalType PsGlobal;
 	{debug(TEXT("FAILED(hr=0x%x) in ") TEXT(#x) TEXT("\n"), hr); return;}
 
 #include "main.h"
+#include "HeadlessTest.h"
 #include "FileMgr.h"
 #include "Text.h"
 #include "Pad.h"
@@ -2485,6 +2486,8 @@ WinMain(HINSTANCE instance,
 					
 					case GS_PLAYING_GAME:
 					{
+						if (gbHeadlessTest) { HeadlessTestLoop(); break; }
+
 						float ms = (float)CTimer::GetCurrentTimeInCycles() / (float)CTimer::GetCyclesPerMillisecond();
 						if ( RwInitialised )
 						{

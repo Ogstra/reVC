@@ -38,6 +38,8 @@
 #include "Fluff.h"
 #include "Gangs.h"
 #include "platform.h"
+#include "main.h"
+#include "HeadlessTest.h"
 #include "Stats.h"
 #include "CarCtrl.h"
 #include "TrafficLights.h"
@@ -1654,6 +1656,17 @@ void CPad::AffectFromXinput(uint32 pad)
 
 void CPad::UpdatePads(void)
 {
+	if (gbHeadlessTest)
+	{
+		// Bypasses CPad::Update() entirely, so replicate its Old/New swap
+		// manually here - otherwise edge-triggered helpers (GetXJustDown()
+		// et al) would compare a scripted state against itself and never
+		// fire (Pad.cpp:1713-1715 is the swap being mirrored).
+		GetPad(0)->OldState = GetPad(0)->NewState;
+		GetPad(0)->NewState = gHeadlessCurrentInput;
+		return;
+	}
+
 	bool bUpdate = true;
 
 	GetPad(0)->UpdateMouse();

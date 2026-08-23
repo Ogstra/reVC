@@ -37,6 +37,7 @@ long _dwOperatingSystemVersion;
 #include "crossplatform.h"
 
 #include "main.h"
+#include "HeadlessTest.h"
 #include "FileMgr.h"
 #include "Text.h"
 #include "Pad.h"
@@ -2330,6 +2331,8 @@ main(int argc, char *argv[])
 					
 					case GS_PLAYING_GAME:
 					{
+						if (gbHeadlessTest) { HeadlessTestLoop(); break; }
+
 						float ms = (float)CTimer::GetCurrentTimeInCycles() / (float)CTimer::GetCyclesPerMillisecond();
 						if ( RwInitialised )
 						{
