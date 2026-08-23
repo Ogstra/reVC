@@ -183,23 +183,39 @@ void CTimer::Update(void)
 void CTimer::Update(void)
 {
 	m_snPreviousTimeInMilliseconds = m_snTimeInMilliseconds;
-	
+
+	if (gbHeadlessTest)
+	{
+		double frameTime = (double)gHeadlessForcedFrameTimeMs * ms_fTimeScale;
+
+		m_snTimeInMillisecondsPauseMode = m_snTimeInMillisecondsPauseMode + frameTime;
+
+		if ( GetIsPaused() )
+			ms_fTimeStep = 0.0f;
+		else
+		{
+			m_snTimeInMilliseconds = m_snTimeInMilliseconds + frameTime;
+			m_snTimeInMillisecondsNonClipped = m_snTimeInMillisecondsNonClipped + frameTime;
+			ms_fTimeStep = frameTime / 1000.0f * 50.0f;
+		}
+	}
+	else
 #ifdef _WIN32
 	if ( (double)_nCyclesPerMS != 0.0 )
 	{
 		LARGE_INTEGER pc;
 		QueryPerformanceCounter(&pc);
-		
+
 		int32 updInCycles = (pc.LowPart - _oldPerfCounter.LowPart); // & 0x7FFFFFFF; pointless
-		
+
 		_oldPerfCounter = pc;
-		
+
 		float updInCyclesScaled = GetIsPaused() ? updInCycles : updInCycles * ms_fTimeScale;
-		
+
 		double frameTime = updInCyclesScaled / (double)_nCyclesPerMS;
 
 		m_snTimeInMillisecondsPauseMode = m_snTimeInMillisecondsPauseMode + frameTime;
-		
+
 		if ( GetIsPaused() )
 			ms_fTimeStep = 0.0f;
 		else
@@ -213,11 +229,11 @@ void CTimer::Update(void)
 #endif
 	{
 		RsTimerType timer = RsTimer();
-		
+
 		RsTimerType updInMs = timer - oldPcTimer;
-		
+
 		double frameTime = (double)updInMs * ms_fTimeScale;
-		
+
 		oldPcTimer = timer;
 
 		m_snTimeInMillisecondsPauseMode = m_snTimeInMillisecondsPauseMode + frameTime;
@@ -231,7 +247,7 @@ void CTimer::Update(void)
 			ms_fTimeStep = frameTime / 1000.0f * 50.0f;
 		}
 	}
-	
+
 	if ( ms_fTimeStep < 0.01f && !GetIsPaused() && !CSpecialFX::bSnapShotActive)
 		ms_fTimeStep = 0.01f;
 
