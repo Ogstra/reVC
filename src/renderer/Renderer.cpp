@@ -125,6 +125,62 @@ CRenderer::PreRender(void)
 	CShadows::RenderExtraPlayerShadows();
 }
 
+#ifdef FIXED_TIMESTEP_SIM
+// Purely cosmetic render-time offset, applied on top of the RW matrix that
+// CWorld::Process() already synced from CPlaceable::m_matrix once this tick
+// (04-RESEARCH.md Pattern 3). Never touches ent->GetMatrix() — the physics
+// state that next tick's simulation integrates from — only the derived RW
+// frame the renderer actually draws.
+static void
+ExtrapolateOneEntity(CEntity *ent, float dt)
+{
+	CPhysical *phys = (CPhysical*)ent;
+
+	// LAT-05: an entity that collided last tick is drawn with zero offset —
+	// no visual penetration, no snap-back.
+	if(phys->bHasCollided)
+		return;
+
+	CMatrix extrap = phys->GetMatrix();	// detached copy, never touches the real matrix
+	extrap.Translate(phys->GetMoveSpeed() * dt);
+
+	// Same cross-product rotation as CPhysical::ApplyTurnSpeed(), applied to
+	// the local copy instead of the entity's own matrix.
+	CVector turnvec = phys->GetTurnSpeed() * dt;
+	extrap.GetRight() += CrossProduct(turnvec, extrap.GetRight());
+	extrap.GetForward() += CrossProduct(turnvec, extrap.GetForward());
+	extrap.GetUp() += CrossProduct(turnvec, extrap.GetUp());
+
+	if(ent->m_rwObject != nil){
+		extrap.CopyToRwMatrix(RwFrameGetMatrix((RwFrame*)rwObjectGetParent(ent->m_rwObject)));
+		ent->UpdateRwFrame();
+	}
+}
+
+void
+CRenderer::ExtrapolateVisibleEntities(void)
+{
+	int i;
+	float extrapolationDt = CTimer::GetLogicalFrameFraction() * CTimer::GetDefaultTimeStep();
+
+	for(i = 0; i < ms_nNoOfVisibleEntities; i++){
+		CEntity *ent = ms_aVisibleEntityPtrs[i];
+		if(ent->IsVehicle() || ent->IsPed())
+			ExtrapolateOneEntity(ent, extrapolationDt);
+	}
+
+#ifdef NEW_RENDERER
+	if(gbNewRenderer){
+		for(i = 0; i < ms_nNoOfVisibleVehicles; i++){
+			CEntity *ent = ms_aVisibleVehiclePtrs[i];
+			if(ent->IsVehicle() || ent->IsPed())
+				ExtrapolateOneEntity(ent, extrapolationDt);
+		}
+	}
+#endif
+}
+#endif
+
 void
 CRenderer::RenderOneRoad(CEntity *e)
 {

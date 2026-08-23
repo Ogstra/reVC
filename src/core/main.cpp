@@ -1629,6 +1629,12 @@ Idle(void *arg)
 		CRenderer::PreRender();
 		tbEndTimer("PreRender");
 
+#ifdef FIXED_TIMESTEP_SIM
+		// LAT-04/LAT-05: apply the per-frame render extrapolation offset on top of
+		// the RW matrices PreRender() just finished touching, never on m_matrix.
+		CRenderer::ExtrapolateVisibleEntities();
+#endif
+
 #ifdef FIX_BUGS
 		RwRenderStateSet(rwRENDERSTATEZWRITEENABLE, (void *)FALSE); // TODO: temp? this fixes OpenGL render but there should be a better place for this
 		// This has to be done BEFORE RwCameraBeginUpdate

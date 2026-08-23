@@ -76,6 +76,9 @@ public:
 	static int32 SetupBigBuildingVisibility(CEntity *ent);
 
 	static void ConstructRenderList(void);
+#ifdef FIXED_TIMESTEP_SIM
+	static void ExtrapolateVisibleEntities(void);
+#endif
 	static void ScanWorld(void);
 	static void RequestObjectsInFrustum(void);
 	static void ScanSectorPoly(RwV2d *poly, int32 numVertices, void (*scanfunc)(CPtrList *));
