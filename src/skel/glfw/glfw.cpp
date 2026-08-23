@@ -1955,6 +1955,16 @@ main(int argc, char *argv[])
 		RsEventHandler(rsPREINITCOMMANDLINE, argv[i]);
 	}
 
+	// WR-05: "-headless-test"/"-fps" as the very last argv token would
+	// otherwise silently fail to consume its required value and fall
+	// through to a normal interactive launch - a CI footgun. Error out
+	// loudly instead.
+	if ( RsPreInitCommandLineArgPending() )
+	{
+		printf("error: missing argument value for the last -headless-test/-fps command-line flag\n");
+		exit(1);
+	}
+
 	/*
 	 * Parameters to be used in RwEngineOpen / rsRWINITIALISE event
 	 */

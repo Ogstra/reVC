@@ -149,12 +149,15 @@ rsCommandLine(RwChar *arg)
 /*
  *****************************************************************************
  */
+// WR-05: file-scope (not function-local) so RsPreInitCommandLineArgPending()
+// can report an unterminated "-headless-test"/"-fps" flag after the argv
+// loop finishes.
+static bool sExpectHeadlessPath = false;
+static bool sExpectFpsValue = false;
+
 static RwBool
 rsPreInitCommandLine(RwChar *arg)
 {
-	static bool sExpectHeadlessPath = false;
-	static bool sExpectFpsValue = false;
-
 	if ( sExpectHeadlessPath )
 	{
 		gHeadlessScenarioPath = arg;
@@ -199,6 +202,16 @@ rsPreInitCommandLine(RwChar *arg)
 		return TRUE;
 	}
 	return FALSE;
+}
+
+// WR-05: exposes whether "-headless-test"/"-fps" was seen but never
+// followed by its required value (i.e. it was the last argv token). The
+// caller's argv loop should check this after processing all arguments and
+// error out rather than silently proceeding into an interactive launch.
+RwBool
+RsPreInitCommandLineArgPending(void)
+{
+	return (sExpectHeadlessPath || sExpectFpsValue) ? TRUE : FALSE;
 }
 
 /*

@@ -238,6 +238,14 @@ extern RsEventStatus RsEventHandler(RsEvent event, void *param);
 extern RsEventStatus RsKeyboardEventHandler(RsEvent event, void *param);
 extern RsEventStatus RsPadEventHandler(RsEvent event, void *param);
 
+// WR-05: true if the pre-init command-line loop ended while still
+// expecting a value for a flag parsed by rsPreInitCommandLine (e.g.
+// "-headless-test" or "-fps" was the last argv token, with no path/value
+// following it). The caller (the argv loop in win.cpp / glfw.cpp) should
+// check this once the loop is done and error out instead of silently
+// falling through to an interactive launch.
+extern RwBool RsPreInitCommandLineArgPending(void);
+
 extern RwBool
 RsInitialize(void);
 
