@@ -15,6 +15,8 @@
 #include "General.h"
 #include "Timer.h"
 #include "Game.h"
+#include "Camera.h"
+#include "Replay.h"
 #include "Lists.h"
 #include "PlayerInfo.h"
 #include "PlayerPed.h"
@@ -536,6 +538,19 @@ void HeadlessTestLoop(void)
 
 		ticksExecuted++;
 #endif
+
+		// LAT-03 / Pitfall 1 (04-RESEARCH.md): HeadlessTestLoop() never passes
+		// through Idle(), so it mirrors the camera call site moved there by
+		// this plan's Task 1 - once per outer (render-cadence) iteration,
+		// after all logical ticks of that iteration, never once per tick.
+		// Without this, CCarCtrl::GenerateRandomCars() (runs every tick under
+		// headless) reads a camera frozen at its initial state, diverging the
+		// RNG sequence and changing the VAL-06 traces even though physics
+		// itself is unchanged. Same two guards as the live path (Task 1);
+		// deterministic because CTimer::GetTimeStepRender() derives from
+		// gHeadlessForcedFrameTimeMs under gbHeadlessTest.
+		if (!CTimer::GetIsPaused() && CReplay::ShouldStandardCameraBeProcessed())
+			TheCamera.Process();
 	}
 
 	fclose(traceFile);
