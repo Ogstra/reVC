@@ -841,9 +841,8 @@ void CGame::InitialiseWhenRestarting(void)
 #endif
 }
 
-void CGame::Process(void) 
+void CGame::Process(void)
 {
-	CPad::UpdatePads();
 #ifdef USE_CUSTOM_ALLOCATOR
 	ProcessTidyUpMemory();
 #endif

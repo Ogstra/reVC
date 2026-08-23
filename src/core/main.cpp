@@ -1529,6 +1529,8 @@ Idle(void *arg)
 {
 	CTimer::Update();
 
+	CPad::UpdatePads();
+
 	tbInit();
 
 	CSprite2d::InitPerFrame();
