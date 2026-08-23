@@ -3,9 +3,9 @@
 // Shared binary trace format for the Phase 2 fidelity harness.
 //
 // This header is intentionally engine-free: it must compile standalone,
-// with no dependency on any reVC engine type (CVector, CMatrix, etc.) or
-// platform header, because it is included both by the in-engine headless
-// harness (src/core/HeadlessTest.cpp) and, from Phase 02-03 onward, by the
+// with no dependency on any reVC engine vector/matrix type or platform
+// header, because it is included both by the in-engine headless harness
+// (src/core/HeadlessTest.cpp) and, from Phase 02-03 onward, by the
 // standalone `fidelity-compare` tool which does not link against the
 // engine or librw. Do not add engine includes here.
 

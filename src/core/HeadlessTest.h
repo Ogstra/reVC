@@ -19,6 +19,10 @@ extern const char *gHeadlessScenarioPath;
 // fps= (or the --fps CLI override). Defaults to 30 fps equivalent.
 extern float gHeadlessForcedFrameTimeMs;
 
+// --fps <n> CLI override, parsed in skeleton.cpp's rsPreInitCommandLine.
+// 0.0f means "no override, use the scenario's fps= value".
+extern float gHeadlessFpsOverride;
+
 // Scripted input for the current tick, applied by CPad::UpdatePads() when
 // gbHeadlessTest is set.
 extern CControllerState gHeadlessCurrentInput;

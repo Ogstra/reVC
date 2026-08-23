@@ -2,6 +2,7 @@
 
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <math.h>
 #include <ctype.h>
 #include <string.h>
@@ -152,12 +153,21 @@ static RwBool
 rsPreInitCommandLine(RwChar *arg)
 {
 	static bool sExpectHeadlessPath = false;
+	static bool sExpectFpsValue = false;
 
 	if ( sExpectHeadlessPath )
 	{
 		gHeadlessScenarioPath = arg;
 		gbHeadlessTest = TRUE;
 		sExpectHeadlessPath = false;
+
+		return TRUE;
+	}
+
+	if ( sExpectFpsValue )
+	{
+		gHeadlessFpsOverride = (float)atof(arg);
+		sExpectFpsValue = false;
 
 		return TRUE;
 	}
@@ -179,6 +189,12 @@ rsPreInitCommandLine(RwChar *arg)
 	if (!strcmp(arg, RWSTRING("-headless-test")))
 	{
 		sExpectHeadlessPath = true;
+
+		return TRUE;
+	}
+	if (!strcmp(arg, RWSTRING("-fps")))
+	{
+		sExpectFpsValue = true;
 
 		return TRUE;
 	}

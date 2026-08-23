@@ -1986,6 +1986,8 @@ main(int argc, char *argv[])
 	SendMessage(wnd, WM_SETICON, ICON_SMALL, (LPARAM)icon);
 #endif
 
+	if (gbHeadlessTest) glfwHideWindow(PSGLOBAL(window));
+
 	psPostRWinit();
 
 	ControlsManager.InitDefaultControlConfigMouse(MousePointerStateHelper.GetMouseSetUp());

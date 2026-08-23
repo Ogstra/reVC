@@ -2155,7 +2155,7 @@ WinMain(HINSTANCE instance,
 	/*
 	 * Show the window, and refresh it...
 	 */
-	ShowWindow(PSGLOBAL(window), cmdShow);
+	ShowWindow(PSGLOBAL(window), gbHeadlessTest ? SW_HIDE : cmdShow);
 	UpdateWindow(PSGLOBAL(window));
 	
 	{

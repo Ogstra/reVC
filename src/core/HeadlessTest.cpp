@@ -24,6 +24,7 @@
 // Globals declared in HeadlessTest.h.
 const char *gHeadlessScenarioPath;
 float gHeadlessForcedFrameTimeMs = 1000.0f / 30.0f;
+float gHeadlessFpsOverride = 0.0f;
 CControllerState gHeadlessCurrentInput;
 
 namespace {
@@ -136,6 +137,11 @@ void HeadlessTestLoop(void)
 	int32 seed = section.has("seed") ? atoi(section.get("seed").c_str()) : 0;
 	float fps = section.has("fps") ? (float)atof(section.get("fps").c_str()) : 30.0f;
 	int32 ticks = section.has("ticks") ? atoi(section.get("ticks").c_str()) : 0;
+
+	// --fps <n> on the command line overrides the scenario's fps= - lets a
+	// single scenario be re-run at 30/60/144 without three separate files.
+	if (gHeadlessFpsOverride > 0.0f)
+		fps = gHeadlessFpsOverride;
 
 	// T-02-01 (DoS mitigation): bound ticks/fps to a sane range before
 	// entering the tick loop or dividing by fps - never loop an
