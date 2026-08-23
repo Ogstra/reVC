@@ -31,6 +31,13 @@ static double g_suspendPlatformTimeMs = 0.0;
 
 uint32 suspendDepth;
 
+#ifdef FIXED_TIMESTEP_SIM
+// Hard cap on logical ticks drained per CTimer::Update() call. A streaming/GC hitch
+// beyond kMaxTicksPerFrame * (1000.0/30.0) ~= 166ms of simulated time is discarded,
+// not accumulated for later frames — see SIM-03 / 03-RESEARCH.md Pattern 2.
+static const uint32 kMaxTicksPerFrame = 5;
+#endif
+
 void CTimer::Initialise(void)
 {
 	debug("Initialising CTimer...\n");
@@ -100,13 +107,19 @@ void CTimer::Update(void)
 		frameTimeLogical -= 1000.0 / 30.0;
 		m_LogicalFramesPassed++;
 	}
+#ifdef FIXED_TIMESTEP_SIM
+	if (m_LogicalFramesPassed > kMaxTicksPerFrame) {
+		m_LogicalFramesPassed = kMaxTicksPerFrame;
+		frameTimeLogical = 0.0; // discard overflow — never accumulate into a later frame
+	}
+#endif
 	m_LogicalFrameCounter += m_LogicalFramesPassed;
 
 	frameTimeFraction += dblUpdInMs;
 	frameTimeFractionScaled += frameTime;
 
 	m_snTimeInMillisecondsPauseMode += uint32(frameTimeFraction);
-		
+
 	if ( GetIsPaused() )
 		ms_fTimeStep = 0.0f;
 	else
@@ -115,6 +128,10 @@ void CTimer::Update(void)
 		m_snTimeInMillisecondsNonClipped += uint32(frameTimeFractionScaled);
 		ms_fTimeStep = frameTime / 1000.0f * 50.0f;
 	}
+#ifdef FIXED_TIMESTEP_SIM
+	if (!GetIsPaused())
+		SetTimeStep(GetDefaultTimeStep()); // force the 30 FPS-equivalent dt during simulation (SIM-05)
+#endif
 	frameTimeFraction -= uint32(frameTimeFraction);
 	frameTimeFractionScaled -= uint32(frameTimeFractionScaled);
 	
