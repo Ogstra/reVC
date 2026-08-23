@@ -18,6 +18,16 @@
 #include "Lists.h"
 #include "PlayerInfo.h"
 #include "PlayerPed.h"
+#include "World.h"
+#include "ModelInfo.h"
+#include "ModelIndices.h"
+#include "Vehicle.h"
+#include "Automobile.h"
+#include "Bike.h"
+#include "Boat.h"
+#include "Heli.h"
+#include "Ped.h"
+#include "PedType.h"
 
 #include "../../tools/trace_format.h"
 
@@ -118,6 +128,146 @@ std::string DeriveSiblingPath(const std::string &iniPath, const char *newExt)
 	return base + newExt;
 }
 
+// One entity tracked in the trace: the pre-existing player ped (entityId 0)
+// and/or up to kHeadlessMaxSpawnedEntities [spawn]-declared entities
+// (entityId 1..N), sampled together every tick.
+struct TrackedEntity
+{
+	CPhysical *physical;
+	uint32_t entityId;
+};
+
+// [spawn] entityN_model symbolic name -> numeric model ID lookup, covering
+// the models used by this plan's VAL-06 scenario battery. A bare numeric
+// literal (e.g. "290") is also accepted - see ResolveModelId.
+struct ModelNameEntry
+{
+	const char *name;
+	int32 id;
+};
+
+const ModelNameEntry kModelNameTable[] = {
+	{ "MI_LANDSTAL", MI_LANDSTAL },
+	{ "MI_ADMIRAL",  MI_ADMIRAL },
+	{ "MI_PCJ600",   MI_PCJ600 },
+	{ "MI_SPEEDER",  MI_SPEEDER },
+	{ "MI_MAVERICK", MI_MAVERICK },
+};
+const size_t kModelNameTableCount = sizeof(kModelNameTable) / sizeof(kModelNameTable[0]);
+
+// Resolves an entityN_model value to a numeric model ID: a known symbolic
+// name from kModelNameTable, or a bare numeric literal (both forms are
+// allowed by the scenario format). Returns -1 if neither form resolves -
+// callers must treat -1 as invalid and never construct an entity from it.
+int32 ResolveModelId(const std::string &value)
+{
+	for (size_t i = 0; i < kModelNameTableCount; i++)
+	{
+		if (value == kModelNameTable[i].name)
+			return kModelNameTable[i].id;
+	}
+
+	if (value.empty())
+		return -1;
+
+	char *endPtr = nil;
+	long v = strtol(value.c_str(), &endPtr, 10);
+	if (endPtr == value.c_str() || *endPtr != '\0')
+		return -1;
+	return (int32)v;
+}
+
+// T-02-10 (DoS mitigation): validates a model ID is in range AND currently
+// loaded before any spawn code dereferences it via CModelInfo::GetModelInfo
+// - GetModelInfo() itself does not bounds-check (it is a raw array index),
+// so an out-of-range or not-yet-streamed-in id would read/dereference
+// garbage instead of failing cleanly.
+bool ValidateModelId(int32 id)
+{
+	if (id < 0 || id >= MODELINFOSIZE)
+		return false;
+	return CModelInfo::GetModelInfo(id) != nil;
+}
+
+// Constructs, places and adds to the world one [spawn] entity (entityN_*)
+// from the scenario's [spawn] section. Exits the process with a clear error
+// (never silently skips) if the entity's type/model is missing or invalid,
+// per T-02-10.
+CPhysical *SpawnScenarioEntity(const mINI::INIMap<std::string> &spawnSection, int32 index, const char *scenarioPath)
+{
+	std::string prefix = "entity" + std::to_string(index) + "_";
+
+	std::string type = spawnSection.has(prefix + "type") ? spawnSection.get(prefix + "type") : "";
+	std::string modelStr = spawnSection.has(prefix + "model") ? spawnSection.get(prefix + "model") : "";
+	float posX = spawnSection.has(prefix + "pos_x") ? (float)atof(spawnSection.get(prefix + "pos_x").c_str()) : 0.0f;
+	float posY = spawnSection.has(prefix + "pos_y") ? (float)atof(spawnSection.get(prefix + "pos_y").c_str()) : 0.0f;
+	float posZ = spawnSection.has(prefix + "pos_z") ? (float)atof(spawnSection.get(prefix + "pos_z").c_str()) : 0.0f;
+	float heading = spawnSection.has(prefix + "heading") ? (float)atof(spawnSection.get(prefix + "heading").c_str()) : 0.0f;
+
+	if (type != "vehicle" && type != "ped")
+	{
+		printf("HeadlessTestLoop: '%s' entity%d_type must be 'vehicle' or 'ped' (got '%s'), aborting.\n",
+			scenarioPath, index, type.c_str());
+		exit(1);
+	}
+
+	CPhysical *entity = nil;
+
+	if (type == "vehicle")
+	{
+		int32 modelId = ResolveModelId(modelStr);
+		if (!ValidateModelId(modelId) || CModelInfo::GetModelInfo(modelId)->GetModelType() != MITYPE_VEHICLE)
+		{
+			printf("HeadlessTestLoop: '%s' entity%d_model '%s' is not a valid loaded vehicle model, aborting.\n",
+				scenarioPath, index, modelStr.c_str());
+			exit(1);
+		}
+
+		if (CModelInfo::IsBikeModel(modelId))
+			entity = new CBike(modelId, MISSION_VEHICLE);
+		else if (CModelInfo::IsBoatModel(modelId))
+			entity = new CBoat(modelId, MISSION_VEHICLE);
+		else if (CModelInfo::IsHeliModel(modelId))
+			entity = new CHeli(modelId, MISSION_VEHICLE);
+		else
+			entity = new CAutomobile(modelId, MISSION_VEHICLE);
+	}
+	else // type == "ped"
+	{
+		CPed *ped = new CPed(PEDTYPE_CIVMALE);
+		if (!modelStr.empty())
+		{
+			int32 modelId = ResolveModelId(modelStr);
+			if (!ValidateModelId(modelId) || !IsPedModel((int16)modelId))
+			{
+				printf("HeadlessTestLoop: '%s' entity%d_model '%s' is not a valid loaded ped model, aborting.\n",
+					scenarioPath, index, modelStr.c_str());
+				exit(1);
+			}
+			ped->SetModelIndex((uint32)modelId);
+		}
+		entity = ped;
+	}
+
+	entity->SetPosition(posX, posY, posZ);
+	entity->SetHeading(DEGTORAD(heading));
+	entity->SetStatus(STATUS_PHYSICS);
+	CWorld::Add(entity);
+
+	return entity;
+}
+
+// track_player / [spawn] booleans (e.g. "track_player=false") - anything
+// other than "false"/"0"/"no" is treated as true, matching the tolerant
+// parsing style already used for numeric fields in this file.
+bool ParseBoolField(const mINI::INIMap<std::string> &section, const char *key, bool defaultValue)
+{
+	if (!section.has(key))
+		return defaultValue;
+	std::string value = section.get(key);
+	return !(value == "false" || value == "0" || value == "no");
+}
+
 } // namespace
 
 void HeadlessTestLoop(void)
@@ -153,6 +303,64 @@ void HeadlessTestLoop(void)
 		exit(1);
 	}
 
+	// Whether to keep tracking the pre-existing player ped (entityId 0) -
+	// scenarios that only exercise spawned entities (e.g. a vehicle-vehicle
+	// collision) can opt out via track_player=false.
+	bool trackPlayer = ParseBoolField(section, "track_player", true);
+
+	// Optional initial reposition of the player ped, e.g. so a spawned
+	// vehicle's scripted trajectory actually intersects it
+	// (collision_ped_veh). Only applied when the full x/y/z triple is given
+	// together - a partial override would silently leave the player in an
+	// inconsistent position.
+	if (section.has("player_pos_x") && section.has("player_pos_y") && section.has("player_pos_z"))
+	{
+		float playerPosX = (float)atof(section.get("player_pos_x").c_str());
+		float playerPosY = (float)atof(section.get("player_pos_y").c_str());
+		float playerPosZ = (float)atof(section.get("player_pos_z").c_str());
+		CPlayerPed *playerToPosition = FindPlayerPed();
+		if (playerToPosition != nil)
+			playerToPosition->SetPosition(playerPosX, playerPosY, playerPosZ);
+	}
+	if (section.has("player_heading"))
+	{
+		float playerHeading = (float)atof(section.get("player_heading").c_str());
+		CPlayerPed *playerToPosition = FindPlayerPed();
+		if (playerToPosition != nil)
+			playerToPosition->SetHeading(DEGTORAD(playerHeading));
+	}
+
+	// Build the list of entities sampled into the trace every tick: the
+	// player ped (entityId 0, unless track_player=false) followed by each
+	// [spawn]-declared entity (entityId 1..N, in .ini order).
+	std::vector<TrackedEntity> trackedEntities;
+	trackedEntities.reserve(1 + kHeadlessMaxSpawnedEntities);
+
+	if (trackPlayer)
+	{
+		CPlayerPed *player = FindPlayerPed();
+		trackedEntities.push_back({ (CPhysical *)player, 0 });
+	}
+
+	mINI::INIMap<std::string> spawnSection = scenarioCfg.get("spawn");
+	uint32_t nextEntityId = 1;
+	for (int32 spawnIndex = 1; spawnIndex <= kHeadlessMaxSpawnedEntities; spawnIndex++)
+	{
+		if (!spawnSection.has("entity" + std::to_string(spawnIndex) + "_type"))
+			break;
+
+		CPhysical *spawned = SpawnScenarioEntity(spawnSection, spawnIndex, gHeadlessScenarioPath);
+		trackedEntities.push_back({ spawned, nextEntityId });
+		nextEntityId++;
+	}
+
+	if (trackedEntities.empty())
+	{
+		printf("HeadlessTestLoop: scenario '%s' tracks zero entities (track_player=false and no [spawn] entities), aborting.\n",
+			gHeadlessScenarioPath);
+		exit(1);
+	}
+
 	std::string inputsPath = DeriveSiblingPath(gHeadlessScenarioPath, ".inputs");
 	std::vector<CControllerState> scriptedInputs;
 	{
@@ -183,7 +391,7 @@ void HeadlessTestLoop(void)
 		exit(1);
 	}
 
-	TraceFileHeader header = { { 'R', 'V', 'C', 'T' }, 1, 1, (uint32_t)ticks };
+	TraceFileHeader header = { { 'R', 'V', 'C', 'T' }, 1, (uint32_t)trackedEntities.size(), (uint32_t)ticks };
 	fwrite(&header, sizeof(header), 1, traceFile);
 
 	for (int32 tick = 0; tick < ticks; tick++)
@@ -201,31 +409,39 @@ void HeadlessTestLoop(void)
 		CTimer::Update();
 		CGame::Process();
 
-		CPlayerPed *player = FindPlayerPed();
-
-		TraceRecord record;
-		memset(&record, 0, sizeof(record));
-		record.tick = (uint32_t)tick;
-		record.entityId = 0;
-
-		if (player != nil)
+		// Sample every tracked entity (player and/or [spawn]-declared) once
+		// per tick, in trackedEntities order - both the 30fps and 144fps
+		// runs of the same scenario iterate this same fixed order, so the
+		// resulting record layout is comparable index-for-index by
+		// fidelity-compare (02-03).
+		for (size_t i = 0; i < trackedEntities.size(); i++)
 		{
-			const CVector &pos = player->GetPosition();
-			const CVector &right = player->GetRight();
-			const CVector &forward = player->GetForward();
-			const CVector &up = player->GetUp();
-			const CVector &moveSpeed = player->GetMoveSpeed();
-			const CVector &turnSpeed = player->GetTurnSpeed();
+			CPhysical *entity = trackedEntities[i].physical;
 
-			record.position[0] = pos.x; record.position[1] = pos.y; record.position[2] = pos.z;
-			record.right[0] = right.x; record.right[1] = right.y; record.right[2] = right.z;
-			record.forward[0] = forward.x; record.forward[1] = forward.y; record.forward[2] = forward.z;
-			record.up[0] = up.x; record.up[1] = up.y; record.up[2] = up.z;
-			record.moveSpeed[0] = moveSpeed.x; record.moveSpeed[1] = moveSpeed.y; record.moveSpeed[2] = moveSpeed.z;
-			record.turnSpeed[0] = turnSpeed.x; record.turnSpeed[1] = turnSpeed.y; record.turnSpeed[2] = turnSpeed.z;
+			TraceRecord record;
+			memset(&record, 0, sizeof(record));
+			record.tick = (uint32_t)tick;
+			record.entityId = trackedEntities[i].entityId;
+
+			if (entity != nil)
+			{
+				const CVector &pos = entity->GetPosition();
+				const CVector &right = entity->GetRight();
+				const CVector &forward = entity->GetForward();
+				const CVector &up = entity->GetUp();
+				const CVector &moveSpeed = entity->GetMoveSpeed();
+				const CVector &turnSpeed = entity->GetTurnSpeed();
+
+				record.position[0] = pos.x; record.position[1] = pos.y; record.position[2] = pos.z;
+				record.right[0] = right.x; record.right[1] = right.y; record.right[2] = right.z;
+				record.forward[0] = forward.x; record.forward[1] = forward.y; record.forward[2] = forward.z;
+				record.up[0] = up.x; record.up[1] = up.y; record.up[2] = up.z;
+				record.moveSpeed[0] = moveSpeed.x; record.moveSpeed[1] = moveSpeed.y; record.moveSpeed[2] = moveSpeed.z;
+				record.turnSpeed[0] = turnSpeed.x; record.turnSpeed[1] = turnSpeed.y; record.turnSpeed[2] = turnSpeed.z;
+			}
+
+			fwrite(&record, sizeof(record), 1, traceFile);
 		}
-
-		fwrite(&record, sizeof(record), 1, traceFile);
 	}
 
 	fclose(traceFile);

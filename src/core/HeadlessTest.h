@@ -27,6 +27,12 @@ extern float gHeadlessFpsOverride;
 // gbHeadlessTest is set.
 extern CControllerState gHeadlessCurrentInput;
 
+// Maximum number of additional (non-player) entities a scenario's [spawn]
+// section can create (Threat T-02-11: fixed-size array, documented and
+// validated at compile time - no VAL-06 battery scenario needs more than 2
+// simultaneously active spawned entities).
+const int32 kHeadlessMaxSpawnedEntities = 4;
+
 // Runs the scripted scenario at gHeadlessScenarioPath to completion, then
 // sets RsGlobal.quit = TRUE. Called from the platform GS_PLAYING_GAME
 // dispatch (win.cpp / glfw.cpp) instead of the normal idle/render path.
