@@ -203,6 +203,14 @@ CPhysical *SpawnScenarioEntity(const mINI::INIMap<std::string> &spawnSection, in
 	float posY = spawnSection.has(prefix + "pos_y") ? (float)atof(spawnSection.get(prefix + "pos_y").c_str()) : 0.0f;
 	float posZ = spawnSection.has(prefix + "pos_z") ? (float)atof(spawnSection.get(prefix + "pos_z").c_str()) : 0.0f;
 	float heading = spawnSection.has(prefix + "heading") ? (float)atof(spawnSection.get(prefix + "heading").c_str()) : 0.0f;
+	// Optional initial velocity (units/tick). Needed for collision scenarios:
+	// a spawned vehicle has no driver and no AutoPilot mission, so without an
+	// explicit initial SetMoveSpeed() it simply sits still under gravity -
+	// this is the only way to give it momentum without depending on AI
+	// driving code this plan does not touch.
+	float velX = spawnSection.has(prefix + "vel_x") ? (float)atof(spawnSection.get(prefix + "vel_x").c_str()) : 0.0f;
+	float velY = spawnSection.has(prefix + "vel_y") ? (float)atof(spawnSection.get(prefix + "vel_y").c_str()) : 0.0f;
+	float velZ = spawnSection.has(prefix + "vel_z") ? (float)atof(spawnSection.get(prefix + "vel_z").c_str()) : 0.0f;
 
 	if (type != "vehicle" && type != "ped")
 	{
@@ -252,6 +260,7 @@ CPhysical *SpawnScenarioEntity(const mINI::INIMap<std::string> &spawnSection, in
 	entity->SetPosition(posX, posY, posZ);
 	entity->SetHeading(DEGTORAD(heading));
 	entity->SetStatus(STATUS_PHYSICS);
+	entity->SetMoveSpeed(velX, velY, velZ);
 	CWorld::Add(entity);
 
 	return entity;
