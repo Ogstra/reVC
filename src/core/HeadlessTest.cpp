@@ -449,6 +449,7 @@ void HeadlessTestLoop(void)
 			}
 
 			CGame::Process();
+			CTimer::SetFrameCounter(CTimer::GetFrameCounter() + 1);
 
 			// Sample every tracked entity (player and/or [spawn]-declared) once
 			// per logical tick actually executed, in trackedEntities order -

@@ -154,7 +154,10 @@ void CTimer::Update(void)
 		m_snTimeInMilliseconds = m_snPreviousTimeInMilliseconds + 16;
 	}
   
+#ifndef FIXED_TIMESTEP_SIM
+	// With fixed ticks, Idle() and HeadlessTestLoop() increment this once per CGame::Process().
 	m_FrameCounter++;
+#endif
 }
 #else
 void CTimer::Update(void)

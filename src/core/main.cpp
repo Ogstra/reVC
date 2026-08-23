@@ -1542,7 +1542,10 @@ Idle(void *arg)
 	{
 		uint32 ticksThisFrame = CTimer::GetLogicalFramesPassed(); // already capped inside CTimer::Update()
 		for (uint32 i = 0; i < ticksThisFrame; i++)
+		{
 			CGame::Process();
+			CTimer::SetFrameCounter(CTimer::GetFrameCounter() + 1);
+		}
 	}
 #else
 	CGame::Process();
