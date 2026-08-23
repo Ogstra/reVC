@@ -299,6 +299,16 @@ public:
 	virtual void ProcessControlInputs(uint8) {}
 #ifdef FIXED_TIMESTEP_SIM
 	void ProcessSteerAngleRender(uint8 pad);
+	// Cosmetic wheel-drawing code (Automobile.cpp/Bike.cpp PreRender()) reads this
+	// unconditionally, regardless of architecture — under the fixed-tick architecture
+	// it returns the zero-latency render-cadence value; under the old architecture
+	// (FIXED_TIMESTEP_SIM undefined) it aliases m_fSteerAngle directly, since
+	// ProcessSteerAngleRender() (which maintains m_fSteerAngleRender) never runs there.
+	// Pre-existing gap found and fixed while verifying 04-03's own old-architecture
+	// build probe (T-04-09) — not caused by 04-03's own file changes.
+	float GetSteerAngleRender(void) const { return m_fSteerAngleRender; }
+#else
+	float GetSteerAngleRender(void) const { return m_fSteerAngle; }
 #endif
 	virtual void GetComponentWorldPosition(int32 component, CVector &pos) {}
 	virtual bool IsComponentPresent(int32 component) { return false; }

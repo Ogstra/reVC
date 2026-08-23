@@ -1567,7 +1567,7 @@ CBike::PreRender(void)
 	CColModel *colModel = mi->GetColModel();
 
 	// Wheel rotation
-	CVector frontWheelFwd = Multiply3x3(GetMatrix(), CVector(-Sin(m_fSteerAngleRender), Cos(m_fSteerAngleRender), 0.0f));
+	CVector frontWheelFwd = Multiply3x3(GetMatrix(), CVector(-Sin(GetSteerAngleRender()), Cos(GetSteerAngleRender()), 0.0f));
 	CVector rearWheelFwd = GetForward();
 	if(m_aWheelTimer[BIKESUSP_F1] > 0.0f || m_aWheelTimer[BIKESUSP_F2] > 0.0f){
 		float springRatio = Min(m_aSuspensionSpringRatioPrev[BIKESUSP_F1], m_aSuspensionSpringRatioPrev[BIKESUSP_F2]);
@@ -1685,7 +1685,7 @@ CBike::PreRender(void)
 		if(exhaustPos != CVector(0.0f, 0.0f, 0.0f)){
 			dir.z = 0.0f;
 			if(fwdSpeed < 10.0f){
-				CVector steerFwd(-Sin(m_fSteerAngleRender), Cos(m_fSteerAngleRender), 0.0f);
+				CVector steerFwd(-Sin(GetSteerAngleRender()), Cos(GetSteerAngleRender()), 0.0f);
 				steerFwd = Multiply3x3(GetMatrix(), steerFwd);
 				float r = CGeneral::GetRandomNumberInRange(-0.06f, -0.03f);
 				dir.x = steerFwd.x * r;

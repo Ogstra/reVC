@@ -948,8 +948,10 @@ void CGame::Process(void)
 		CSpecialFX::Update();
 		CRopes::Update();
 		CTimeCycle::Update();
+#ifndef FIXED_TIMESTEP_SIM
 		if (CReplay::ShouldStandardCameraBeProcessed())
 			TheCamera.Process();
+#endif
 		CCullZones::Update();
 		if (!CReplay::IsPlayingBack())
 			CGameLogic::Update();

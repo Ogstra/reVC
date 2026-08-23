@@ -1567,6 +1567,16 @@ Idle(void *arg)
 	tbEndTimer("CGame::Process");
 	POP_MEMID();
 
+#ifdef FIXED_TIMESTEP_SIM
+	// LAT-03: camera runs once per render frame, after the tick loop, using
+	// the real render dt (CTimer::GetTimeStepRender(), read inside Cam.cpp/
+	// Camera.cpp) instead of the fixed 30Hz simulation dt. Both guards that
+	// used to come for free from CGame::Process()'s outer
+	// if(!CTimer::GetIsPaused()) block are replicated explicitly here.
+	if (!CTimer::GetIsPaused() && CReplay::ShouldStandardCameraBeProcessed())
+		TheCamera.Process();
+#endif
+
 	if (!CCutsceneMgr::IsCutsceneProcessing() && !CTimer::GetIsCodePaused())
 		FrontEndMenuManager.Process();
 
