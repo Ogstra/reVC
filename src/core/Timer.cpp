@@ -19,6 +19,9 @@ uint32 CTimer::m_FrameCounter;
 float CTimer::ms_fTimeScale;
 float CTimer::ms_fTimeStep;
 float CTimer::ms_fTimeStepNonClipped;
+#ifdef FIXED_TIMESTEP_SIM
+float CTimer::ms_fTimeStepRender;
+#endif
 bool  CTimer::m_UserPause;
 bool  CTimer::m_CodePause; 
 #ifdef FIX_BUGS
@@ -129,6 +132,7 @@ void CTimer::Update(void)
 		ms_fTimeStep = frameTime / 1000.0f * 50.0f;
 	}
 #ifdef FIXED_TIMESTEP_SIM
+	SetTimeStepRender(GetIsPaused() ? 0.0f : (frameTime / 1000.0f * 50.0f));
 	if (!GetIsPaused())
 		SetTimeStep(GetDefaultTimeStep()); // force the 30 FPS-equivalent dt during simulation (SIM-05)
 #endif
@@ -143,17 +147,20 @@ void CTimer::Update(void)
 	if ( !CRecordDataForGame::IsPlayingBack() )
 	{
 		ms_fTimeStep = Min(3.0f, ms_fTimeStep);
+#ifdef FIXED_TIMESTEP_SIM
+		SetTimeStepRender(Min(3.0f, GetTimeStepRender()));
+#endif
 
 		if ( (m_snTimeInMilliseconds - m_snPreviousTimeInMilliseconds) > 60 )
 			m_snTimeInMilliseconds = m_snPreviousTimeInMilliseconds + 60;
 	}
-  
+
 	if ( CRecordDataForChase::IsRecording() )
 	{
 		ms_fTimeStep = 1.0f;
 		m_snTimeInMilliseconds = m_snPreviousTimeInMilliseconds + 16;
 	}
-  
+
 #ifndef FIXED_TIMESTEP_SIM
 	// With fixed ticks, Idle() and HeadlessTestLoop() increment this once per CGame::Process().
 	m_FrameCounter++;

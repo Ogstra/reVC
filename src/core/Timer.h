@@ -11,6 +11,9 @@ class CTimer
 	static float ms_fTimeScale;
 	static float ms_fTimeStep;
 	static float ms_fTimeStepNonClipped;
+#ifdef FIXED_TIMESTEP_SIM
+	static float ms_fTimeStepRender;
+#endif
 #ifdef FIX_BUGS
 	static uint32 m_LogicalFrameCounter;
 	static uint32 m_LogicalFramesPassed;
@@ -21,6 +24,14 @@ public:
 
 	static const float &GetTimeStep(void) { return ms_fTimeStep; }
 	static void SetTimeStep(float ts) { ms_fTimeStep = ts; }
+#ifdef FIXED_TIMESTEP_SIM
+	static const float &GetTimeStepRender(void) { return ms_fTimeStepRender; }
+	static void SetTimeStepRender(float ts) { ms_fTimeStepRender = ts; }
+#else
+	// Sin tick fijo, GetTimeStep() YA es el dt de render (varía por frame) — alias directo,
+	// sin campo nuevo ni comportamiento nuevo bajo la arquitectura vieja.
+	static const float &GetTimeStepRender(void) { return GetTimeStep(); }
+#endif
 	static float GetTimeStepInSeconds() { return ms_fTimeStep / 50.0f; }
 	static uint32 GetTimeStepInMilliseconds() { return ms_fTimeStep / 50.0f * 1000.0f; }
 	static const float &GetTimeStepNonClipped(void) { return ms_fTimeStepNonClipped; }
