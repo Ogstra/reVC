@@ -31,6 +31,8 @@
 #include <vector>
 
 #include "trace_format.h"
+
+#define MINI_CASE_SENSITIVE
 #include "ini.h"
 
 // ---------------------------------------------------------------------
@@ -116,6 +118,28 @@ static CompareReport CompareRecords(const TraceRecord* a, const TraceRecord* b, 
 		report.turnSpeed.observe(Vec3Distance(a[i].turnSpeed, b[i].turnSpeed));
 	}
 	return report;
+}
+
+// WR-03: verify both traces' records are actually aligned by tick/entityId
+// before diffing them purely by array index. Two traces with equal
+// entityCount/tickCount but records in a different order (e.g. a different
+// [spawn] section order, or a future harness change that reorders tracked
+// entities) would otherwise be silently diffed record-for-record against
+// unrelated entities/ticks, producing a false PASS or a misleading FAIL.
+static bool ValidateRecordAlignment(const TraceRecord* a, const TraceRecord* b, uint32_t count,
+                                     const std::string& pathA, const std::string& pathB)
+{
+	for (uint32_t i = 0; i < count; i++)
+	{
+		if (a[i].tick != b[i].tick || a[i].entityId != b[i].entityId)
+		{
+			std::fprintf(stderr,
+			             "error: record %u misaligned between '%s' and '%s' (A: tick=%u entity=%u, B: tick=%u entity=%u)\n",
+			             i, pathA.c_str(), pathB.c_str(), a[i].tick, a[i].entityId, b[i].tick, b[i].entityId);
+			return false;
+		}
+	}
+	return true;
 }
 
 static bool ReportWithinTolerance(const CompareReport& report, const Tolerance& tol)
@@ -222,7 +246,27 @@ static bool ReadTraceFile(const std::string& path, TraceFile& out)
 	long fileSize = std::ftell(f);
 	std::fseek(f, headerEnd, SEEK_SET);
 
-	uint64_t expectedRecords = static_cast<uint64_t>(out.header.tickCount) * static_cast<uint64_t>(out.header.entityCount);
+	// WR-02: tickCount/entityCount are read directly from a possibly
+	// corrupt/crafted file header. Multiplying them together and then by
+	// sizeof(TraceRecord) can overflow a 64-bit integer and wrap around to
+	// a small value that coincidentally matches a truncated file's real
+	// size - defeating the truncation/corruption check below and reaching
+	// resize() with an astronomically large count, which throws instead of
+	// producing the intended clean error message. Bound the declared
+	// record count to a generous-but-sane maximum before doing arithmetic
+	// with it.
+	static const uint64_t kMaxRecords = 10000000; // generous upper bound
+	uint64_t tickCount64 = static_cast<uint64_t>(out.header.tickCount);
+	uint64_t entityCount64 = static_cast<uint64_t>(out.header.entityCount);
+	if (tickCount64 != 0 && entityCount64 > kMaxRecords / tickCount64)
+	{
+		std::fprintf(stderr, "error: '%s' declares an unreasonable record count (tickCount=%llu entityCount=%llu)\n",
+		             path.c_str(), static_cast<unsigned long long>(tickCount64), static_cast<unsigned long long>(entityCount64));
+		std::fclose(f);
+		return false;
+	}
+
+	uint64_t expectedRecords = tickCount64 * entityCount64;
 	uint64_t expectedSize = static_cast<uint64_t>(sizeof(TraceFileHeader)) + expectedRecords * static_cast<uint64_t>(sizeof(TraceRecord));
 	if (static_cast<uint64_t>(fileSize) != expectedSize)
 	{
@@ -441,6 +485,8 @@ int main(int argc, char** argv)
 	}
 
 	uint32_t count = static_cast<uint32_t>(fileA.records.size());
+	if (!ValidateRecordAlignment(fileA.records.data(), fileB.records.data(), count, pathA, pathB))
+		return 2;
 	CompareReport report = CompareRecords(fileA.records.data(), fileB.records.data(), count);
 	PrintReport(report, tol, stdout);
 
