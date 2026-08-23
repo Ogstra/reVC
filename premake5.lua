@@ -475,3 +475,12 @@ project "reVC"
 		includedirs {"/usr/local/include" }
 		libdirs { "/opt/local/lib" }
 		libdirs { "/usr/local/lib" }
+
+project "fidelity-compare"
+	kind "ConsoleApp"
+	targetname "fidelity-compare"
+	targetdir "bin/%{cfg.platform}/%{cfg.buildcfg}"
+	language "C++"
+
+	files { "tools/fidelity-compare.cpp", "tools/trace_format.h" }
+	includedirs { "tools", "src/extras" }

@@ -60,6 +60,7 @@ else()
     find_package(librw REQUIRED)
 endif()
 add_subdirectory(src)
+add_subdirectory(tools)
 
 if(${PROJECT}_INSTALL)
     install(DIRECTORY gamefiles/ DESTINATION ".")
