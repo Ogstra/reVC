@@ -8,6 +8,7 @@
 #include "SpecialFX.h"
 #include "main.h"
 #include "HeadlessTest.h"
+#include "PlatformTime.h"
 
 uint32 CTimer::m_snTimeInMilliseconds;
 uint32 CTimer::m_snTimeInMillisecondsPauseMode = 1;
@@ -25,19 +26,8 @@ uint32 CTimer::m_LogicalFrameCounter;
 uint32 CTimer::m_LogicalFramesPassed;
 #endif
 
-uint32 _nCyclesPerMS = 1;
-
-#ifdef _WIN32
-LARGE_INTEGER _oldPerfCounter;
-LARGE_INTEGER perfSuspendCounter;
-#define RsTimerType uint32
-#else
-#define RsTimerType double
-#endif
-
-RsTimerType oldPcTimer;
-
-RsTimerType suspendPcTimer;
+static double g_oldPlatformTimeMs = 0.0;
+static double g_suspendPlatformTimeMs = 0.0;
 
 uint32 suspendDepth;
 
@@ -58,22 +48,8 @@ void CTimer::Initialise(void)
 	m_LogicalFramesPassed = 0;
 #endif
 	
-#ifdef _WIN32
-	LARGE_INTEGER perfFreq;
-	if ( QueryPerformanceFrequency(&perfFreq) )
-	{
-		OutputDebugString("Performance counter available\n");
-		_nCyclesPerMS = uint32(perfFreq.QuadPart / 1000);
-		QueryPerformanceCounter(&_oldPerfCounter);
-	}
-	else
-#endif
-	{
-		OutputDebugString("Performance counter not available, using millesecond timer\n");
-		_nCyclesPerMS = 0;
-		oldPcTimer = RsTimer();
-	}
-	
+	g_oldPlatformTimeMs = PlatformTime_GetMs();
+
 	m_snTimeInMilliseconds = m_snPreviousTimeInMilliseconds;
 	
 	m_FrameCounter = 0;
@@ -103,34 +79,18 @@ void CTimer::Update(void)
 		dblUpdInMs = gHeadlessForcedFrameTimeMs;
 		frameTime = dblUpdInMs * ms_fTimeScale;
 	} else
-#ifdef _WIN32
-	if ( (double)_nCyclesPerMS != 0.0 )
 	{
-		LARGE_INTEGER pc;
-		QueryPerformanceCounter(&pc);
+		double nowMs = PlatformTime_GetMs();
 
-		int32 updInCycles = (pc.LowPart - _oldPerfCounter.LowPart); // & 0x7FFFFFFF; pointless
+		double updInMs = nowMs - g_oldPlatformTimeMs;
 
-		_oldPerfCounter = pc;
+		g_oldPlatformTimeMs = nowMs;
 
-		float updInCyclesScaled = GetIsPaused() ? updInCycles : updInCycles * ms_fTimeScale;
+		double updInMsScaled = GetIsPaused() ? updInMs : updInMs * ms_fTimeScale;
 
-		frameTime = updInCyclesScaled / (double)_nCyclesPerMS;
+		frameTime = updInMsScaled;
 
-		dblUpdInMs = (double)updInCycles / (double)_nCyclesPerMS;
-	}
-	else
-#endif
-	{
-		RsTimerType timer = RsTimer();
-
-		RsTimerType updInMs = timer - oldPcTimer;
-
-		frameTime = (double)updInMs * ms_fTimeScale;
-
-		oldPcTimer = timer;
-
-		dblUpdInMs = (double)updInMs;
+		dblUpdInMs = updInMs;
 	}
 
 	// count frames as if we're running at 30 fps
@@ -200,41 +160,16 @@ void CTimer::Update(void)
 		}
 	}
 	else
-#ifdef _WIN32
-	if ( (double)_nCyclesPerMS != 0.0 )
 	{
-		LARGE_INTEGER pc;
-		QueryPerformanceCounter(&pc);
+		double nowMs = PlatformTime_GetMs();
 
-		int32 updInCycles = (pc.LowPart - _oldPerfCounter.LowPart); // & 0x7FFFFFFF; pointless
+		double updInMs = nowMs - g_oldPlatformTimeMs;
 
-		_oldPerfCounter = pc;
+		g_oldPlatformTimeMs = nowMs;
 
-		float updInCyclesScaled = GetIsPaused() ? updInCycles : updInCycles * ms_fTimeScale;
+		double updInMsScaled = GetIsPaused() ? updInMs : updInMs * ms_fTimeScale;
 
-		double frameTime = updInCyclesScaled / (double)_nCyclesPerMS;
-
-		m_snTimeInMillisecondsPauseMode = m_snTimeInMillisecondsPauseMode + frameTime;
-
-		if ( GetIsPaused() )
-			ms_fTimeStep = 0.0f;
-		else
-		{
-			m_snTimeInMilliseconds = m_snTimeInMilliseconds + frameTime;
-			m_snTimeInMillisecondsNonClipped = m_snTimeInMillisecondsNonClipped + frameTime;
-			ms_fTimeStep = frameTime / 1000.0f * 50.0f;
-		}
-	}
-	else
-#endif
-	{
-		RsTimerType timer = RsTimer();
-
-		RsTimerType updInMs = timer - oldPcTimer;
-
-		double frameTime = (double)updInMs * ms_fTimeScale;
-
-		oldPcTimer = timer;
+		double frameTime = updInMsScaled;
 
 		m_snTimeInMillisecondsPauseMode = m_snTimeInMillisecondsPauseMode + frameTime;
 
@@ -275,13 +210,8 @@ void CTimer::Suspend(void)
 {
 	if ( ++suspendDepth > 1 )
 		return;
-	
-#ifdef _WIN32
-	if ( (double)_nCyclesPerMS != 0.0 )
-		QueryPerformanceCounter(&perfSuspendCounter);
-	else
-#endif
-		suspendPcTimer = RsTimer();
+
+	g_suspendPlatformTimeMs = PlatformTime_GetMs();
 }
 
 void CTimer::Resume(void)
@@ -289,41 +219,17 @@ void CTimer::Resume(void)
 	if ( --suspendDepth != 0 )
 		return;
 
-#ifdef _WIN32
-	if ( (double)_nCyclesPerMS != 0.0 )
-	{
-		LARGE_INTEGER pc;
-		QueryPerformanceCounter(&pc);
-
-		_oldPerfCounter.LowPart += pc.LowPart - perfSuspendCounter.LowPart;
-	}
-	else
-#endif
-		oldPcTimer += RsTimer() - suspendPcTimer;
+	g_oldPlatformTimeMs += PlatformTime_GetMs() - g_suspendPlatformTimeMs;
 }
 
 uint32 CTimer::GetCyclesPerMillisecond(void)
 {
-#ifdef _WIN32
-	if (_nCyclesPerMS != 0)
-		return _nCyclesPerMS;
-	else 
-#endif
-		return 1;
+	return 1;
 }
 
 uint32 CTimer::GetCurrentTimeInCycles(void)
 {
-#ifdef _WIN32
-	if ( _nCyclesPerMS != 0 )
-	{
-		LARGE_INTEGER pc;
-		QueryPerformanceCounter(&pc);
-		return (pc.LowPart - _oldPerfCounter.LowPart); // & 0x7FFFFFFF; pointless
-	}
-	else
-#endif
-		return RsTimer() - oldPcTimer;
+	return (uint32)(PlatformTime_GetMs() - g_oldPlatformTimeMs);
 }
 
 bool CTimer::GetIsSlowMotionActive(void)
