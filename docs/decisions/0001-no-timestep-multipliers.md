@@ -27,8 +27,8 @@ All five are reverted as of this decision (revert commits `dc9b1e72`, `d73e1c26`
 
 ## Why it doesn't work
 
-**The clamp problem.** The collision impulse limits in `Physical.cpp` (`ApplyCollision` /
-`ApplyCollisionAlt`, roughly lines 1074-1237) are computed as:
+**The clamp problem.** The collision impulse limits in `Physical.cpp` (`CPhysical::ApplyFriction`,
+the two overloads at lines 1026 and 1175) are computed as:
 
 ```cpp
 impulseLimit = adhesiveLimit * CTimer::GetTimeStep();
