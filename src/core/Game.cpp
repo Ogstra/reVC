@@ -852,9 +852,6 @@ void CGame::Process(void)
 #endif
 	CCutsceneMgr::Update();
 
-	if (!CCutsceneMgr::IsCutsceneProcessing() && !CTimer::GetIsCodePaused())
-		FrontEndMenuManager.Process();
-
 	CTheZones::Update();
 #ifdef SECUROM
 	if (CTimer::GetTimeInMilliseconds() >= (35 * 60 * 1000) && gameProcessPirateCheck == 0){

@@ -1550,6 +1550,9 @@ Idle(void *arg)
 	tbEndTimer("CGame::Process");
 	POP_MEMID();
 
+	if (!CCutsceneMgr::IsCutsceneProcessing() && !CTimer::GetIsCodePaused())
+		FrontEndMenuManager.Process();
+
 	tbStartTimer(0, "DMAudio.Service");
 	DMAudio.Service();
 	tbEndTimer("DMAudio.Service");
