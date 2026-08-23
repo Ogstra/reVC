@@ -945,27 +945,27 @@ CCamera::CamControl(void)
 				// Smooth zoom value - ugly code
 				if(m_bUseScriptZoomValueCar){
 					if(CarZoomValueSmooth < m_fCarZoomValueScript){
-						CarZoomValueSmooth += 0.12f * CTimer::GetTimeStep();
+						CarZoomValueSmooth += 0.12f * CTimer::GetTimeStepRender();
 						CarZoomValueSmooth = Min(CarZoomValueSmooth, m_fCarZoomValueScript);
 					}else{
-						CarZoomValueSmooth -= 0.12f * CTimer::GetTimeStep();
+						CarZoomValueSmooth -= 0.12f * CTimer::GetTimeStepRender();
 						CarZoomValueSmooth = Max(CarZoomValueSmooth, m_fCarZoomValueScript);
 					}
 				}else if(m_bFailedCullZoneTestPreviously){
 					CloseInCarHeightTarget = 0.65f;
 					if(CarZoomValueSmooth < -0.65f){
-						CarZoomValueSmooth += 0.12f * CTimer::GetTimeStep();
+						CarZoomValueSmooth += 0.12f * CTimer::GetTimeStepRender();
 						CarZoomValueSmooth = Min(CarZoomValueSmooth, -0.65f);
 					}else{
-						CarZoomValueSmooth -= 0.12f * CTimer::GetTimeStep();
+						CarZoomValueSmooth -= 0.12f * CTimer::GetTimeStepRender();
 						CarZoomValueSmooth = Max(CarZoomValueSmooth, -0.65f);
 					}
 				}else{
 					if(CarZoomValueSmooth < CarZoomValue){
-						CarZoomValueSmooth += 0.12f * CTimer::GetTimeStep();
+						CarZoomValueSmooth += 0.12f * CTimer::GetTimeStepRender();
 						CarZoomValueSmooth = Min(CarZoomValueSmooth, CarZoomValue);
 					}else{
-						CarZoomValueSmooth -= 0.12f * CTimer::GetTimeStep();
+						CarZoomValueSmooth -= 0.12f * CTimer::GetTimeStepRender();
 						CarZoomValueSmooth = Max(CarZoomValueSmooth, CarZoomValue);
 					}
 				}
@@ -1056,28 +1056,28 @@ CCamera::CamControl(void)
 			// Smooth zoom value - ugly code
 			if(m_bUseScriptZoomValuePed){
 				if(m_fPedZoomValueSmooth < m_fPedZoomValueScript){
-					m_fPedZoomValueSmooth += 0.12f * CTimer::GetTimeStep();
+					m_fPedZoomValueSmooth += 0.12f * CTimer::GetTimeStepRender();
 					m_fPedZoomValueSmooth = Min(m_fPedZoomValueSmooth, m_fPedZoomValueScript);
 				}else{
-					m_fPedZoomValueSmooth -= 0.12f * CTimer::GetTimeStep();
+					m_fPedZoomValueSmooth -= 0.12f * CTimer::GetTimeStepRender();
 					m_fPedZoomValueSmooth = Max(m_fPedZoomValueSmooth, m_fPedZoomValueScript);
 				}
 			}else if(m_bFailedCullZoneTestPreviously){
 				static float PedZoomedInVal = 0.5f;
 				CloseInPedHeightTarget = 0.7f;
 				if(m_fPedZoomValueSmooth < PedZoomedInVal){
-					m_fPedZoomValueSmooth += 0.12f * CTimer::GetTimeStep();
+					m_fPedZoomValueSmooth += 0.12f * CTimer::GetTimeStepRender();
 					m_fPedZoomValueSmooth = Min(m_fPedZoomValueSmooth, PedZoomedInVal);
 				}else{
-					m_fPedZoomValueSmooth -= 0.12f * CTimer::GetTimeStep();
+					m_fPedZoomValueSmooth -= 0.12f * CTimer::GetTimeStepRender();
 					m_fPedZoomValueSmooth = Max(m_fPedZoomValueSmooth, PedZoomedInVal);
 				}
 			}else{
 				if(m_fPedZoomValueSmooth < m_fPedZoomValue){
-					m_fPedZoomValueSmooth += 0.12f * CTimer::GetTimeStep();
+					m_fPedZoomValueSmooth += 0.12f * CTimer::GetTimeStepRender();
 					m_fPedZoomValueSmooth = Min(m_fPedZoomValueSmooth, m_fPedZoomValue);
 				}else{
-					m_fPedZoomValueSmooth -= 0.12f * CTimer::GetTimeStep();
+					m_fPedZoomValueSmooth -= 0.12f * CTimer::GetTimeStepRender();
 					m_fPedZoomValueSmooth = Max(m_fPedZoomValueSmooth, m_fPedZoomValue);
 				}
 				if(PedZoomIndicator == CAM_ZOOM_3 && m_fPedZoomValue == 0.0f)
@@ -2016,12 +2016,12 @@ CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, CVect
 				// target looking towards collision
 				if(m_fAvoidTheGeometryProbsTimer < 0.0f)
 					m_fAvoidTheGeometryProbsTimer = 0.0f;
-				m_fAvoidTheGeometryProbsTimer += CTimer::GetTimeStep();
+				m_fAvoidTheGeometryProbsTimer += CTimer::GetTimeStepRender();
 			}else if(TargetNormalDir > 0.5f){
 				// target looking away from collision
 				if(m_fAvoidTheGeometryProbsTimer > 0.0f)
 					m_fAvoidTheGeometryProbsTimer = 0.0f;
-				m_fAvoidTheGeometryProbsTimer -= CTimer::GetTimeStep();
+				m_fAvoidTheGeometryProbsTimer -= CTimer::GetTimeStepRender();
 			}
 
 			if(m_nAvoidTheGeometryProbsDirn == 0){
@@ -2035,7 +2035,7 @@ CCamera::AvoidTheGeometry(const CVector &Source, const CVector &TargetPos, CVect
 		fClearGeomTarget = 1.0f;
 	}
 
-	m_fAvoidTheGeometryProbsTimer *= Pow(fAvoidProbTimerDamp, CTimer::GetTimeStep());
+	m_fAvoidTheGeometryProbsTimer *= Pow(fAvoidProbTimerDamp, CTimer::GetTimeStepRender());
 	WellBufferMe(fClearGeomTarget, &fClearGeomAmount, &fClearGeomAmountSpeed, 0.2f, 0.05f, false);
 	m_vecClearGeometryVec *= fClearGeomAmount;
 	m_bMoveCamToAvoidGeom = true;

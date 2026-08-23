@@ -141,18 +141,18 @@ CCam::Process(void)
 	}else{
 		if(CamTargetEntity == FindPlayerPed()){
 			// Some fancy smoothing of player position and speed
-			float LevelSmoothing = 1.0f - Pow(PLAYERPED_LEVEL_SMOOTHING_CONST_INV, CTimer::GetTimeStep());
-			float TrendSmoothing = 1.0f - Pow(PLAYERPED_TREND_SMOOTHING_CONST_INV, CTimer::GetTimeStep());
+			float LevelSmoothing = 1.0f - Pow(PLAYERPED_LEVEL_SMOOTHING_CONST_INV, CTimer::GetTimeStepRender());
+			float TrendSmoothing = 1.0f - Pow(PLAYERPED_TREND_SMOOTHING_CONST_INV, CTimer::GetTimeStepRender());
 
 			CVector NewSmoothedPos, NewSmoothedSpeed;
 			if((SmoothedPos - CamTargetEntity->GetPosition()).MagnitudeSqr() > SQR(3.0f) ||
-			   CTimer::GetTimeStep() < 0.2f || Using3rdPersonMouseCam()){
+			   CTimer::GetTimeStepRender() < 0.2f || Using3rdPersonMouseCam()){
 				// Reset values
 				NewSmoothedPos = CamTargetEntity->GetPosition();
 				NewSmoothedSpeed = CVector(0.0f, 0.0f, 0.0f);
 			}else{
-				NewSmoothedPos = LevelSmoothing*CamTargetEntity->GetPosition() + (1.0f-LevelSmoothing)*(SmoothedPos + SmoothedSpeed*CTimer::GetTimeStep());
-				NewSmoothedSpeed = TrendSmoothing*(NewSmoothedPos-SmoothedPos)/CTimer::GetTimeStep() + (1.0f-TrendSmoothing)*SmoothedSpeed;
+				NewSmoothedPos = LevelSmoothing*CamTargetEntity->GetPosition() + (1.0f-LevelSmoothing)*(SmoothedPos + SmoothedSpeed*CTimer::GetTimeStepRender());
+				NewSmoothedSpeed = TrendSmoothing*(NewSmoothedPos-SmoothedPos)/CTimer::GetTimeStepRender() + (1.0f-TrendSmoothing)*SmoothedSpeed;
 			}
 			   
 			CameraTarget = NewSmoothedPos;
@@ -374,11 +374,11 @@ WellBufferMe(float Target, float *CurrentValue, float *CurrentSpeed, float MaxSp
 	float TargetSpeed = Delta * MaxSpeed;
 	// Add or subtract absolute depending on sign, genius!
 //	if(TargetSpeed - *CurrentSpeed > 0.0f)
-//		*CurrentSpeed += Acceleration * Abs(TargetSpeed - *CurrentSpeed) * CTimer::GetTimeStep();
+//		*CurrentSpeed += Acceleration * Abs(TargetSpeed - *CurrentSpeed) * CTimer::GetTimeStepRender();
 //	else
-//		*CurrentSpeed -= Acceleration * Abs(TargetSpeed - *CurrentSpeed) * CTimer::GetTimeStep();
+//		*CurrentSpeed -= Acceleration * Abs(TargetSpeed - *CurrentSpeed) * CTimer::GetTimeStepRender();
 	// this is simpler:
-	*CurrentSpeed += Acceleration * (TargetSpeed - *CurrentSpeed) * CTimer::GetTimeStep();
+	*CurrentSpeed += Acceleration * (TargetSpeed - *CurrentSpeed) * CTimer::GetTimeStepRender();
 
 	// Clamp speed if we overshot
 	if(TargetSpeed < 0.0f && *CurrentSpeed < TargetSpeed)
@@ -386,7 +386,7 @@ WellBufferMe(float Target, float *CurrentValue, float *CurrentSpeed, float MaxSp
 	else if(TargetSpeed > 0.0f && *CurrentSpeed > TargetSpeed)
 		*CurrentSpeed = TargetSpeed;
 
-	*CurrentValue += *CurrentSpeed * Min(10.0f, CTimer::GetTimeStep());
+	*CurrentValue += *CurrentSpeed * Min(10.0f, CTimer::GetTimeStepRender());
 }
 
 void
@@ -615,7 +615,7 @@ CCam::LookBehind(void)
 			if(((CVehicle*)CamTargetEntity)->pDriver){
 				CVector ExtraFwd(0.0f, 0.0f, 0.0f);
 				((CVehicle*)CamTargetEntity)->pDriver->m_pedIK.GetComponentPosition(ExtraFwd, PED_HEAD);
-				ExtraFwd += ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed*CTimer::GetTimeStep() - CamTargetEntity->GetPosition();
+				ExtraFwd += ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed*CTimer::GetTimeStepRender() - CamTargetEntity->GetPosition();
 				FrontDist += 0.2f + Max(DotProduct(ExtraFwd, CamTargetEntity->GetForward()), 0.0f);
 			}
 			Source += FrontDist*Front;
@@ -1035,7 +1035,7 @@ CCam::Process_FollowPed(const CVector &CameraTarget, float TargetOrientation, fl
 	CVector GroundMovement(0.0f, 0.0f, 0.0f);
 	CPhysical *ground = (CPhysical*)((CPed*)CamTargetEntity)->m_pCurSurface;
 	if(ground && (ground->IsVehicle() || ground->IsObject()))
-		GroundMovement += ground->GetSpeed(CamTargetEntity->GetPosition() - ground->GetPosition()) * CTimer::GetTimeStep();
+		GroundMovement += ground->GetSpeed(CamTargetEntity->GetPosition() - ground->GetPosition()) * CTimer::GetTimeStepRender();
 
 	Source += GroundMovement;
 	IdealSource = Source;
@@ -1187,9 +1187,9 @@ CCam::Process_FollowPed(const CVector &CameraTarget, float TargetOrientation, fl
 
 		// Add or subtract absolute depending on sign, genius!
 		if(ReqSpeed - BetaSpeed > 0.0f)
-			BetaSpeed += SpeedStep * Abs(ReqSpeed - BetaSpeed) * CTimer::GetTimeStep();
+			BetaSpeed += SpeedStep * Abs(ReqSpeed - BetaSpeed) * CTimer::GetTimeStepRender();
 		else
-			BetaSpeed -= SpeedStep * Abs(ReqSpeed - BetaSpeed) * CTimer::GetTimeStep();
+			BetaSpeed -= SpeedStep * Abs(ReqSpeed - BetaSpeed) * CTimer::GetTimeStepRender();
 		// this would be simpler:
 		// BetaSpeed += SpeedStep * (ReqSpeed - BetaSpeed) * CTimer::ms_fTimeStep;
 
@@ -1198,7 +1198,7 @@ CCam::Process_FollowPed(const CVector &CameraTarget, float TargetOrientation, fl
 		else if(ReqSpeed > 0.0f && BetaSpeed > ReqSpeed)
 			BetaSpeed = ReqSpeed;
 
-		Beta += BetaSpeed * Min(10.0f, CTimer::GetTimeStep());
+		Beta += BetaSpeed * Min(10.0f, CTimer::GetTimeStepRender());
 		}
 
 		if(ResetStatics){
@@ -1312,7 +1312,7 @@ CCam::Process_FollowPed(const CVector &CameraTarget, float TargetOrientation, fl
 	if(TargetDist < Distance)
 		Distance = TargetDist;
 	else{
-		float f = Pow(0.97f, CTimer::GetTimeStep());
+		float f = Pow(0.97f, CTimer::GetTimeStepRender());
 		Distance = (1.0f - f)*TargetDist + f*Distance;
 		if(TargetDist > 0.05f)
 			Source = TargetCoors + (Source-TargetCoors)*Distance/TargetDist;
@@ -1395,8 +1395,8 @@ CCam::Process_FollowPedWithMouse(const CVector &CameraTarget, float TargetOrient
 			BetaOffset = LookLeftRight * TheCamera.m_fMouseAccelHorzntl * FOV/80.0f;
 			AlphaOffset = LookUpDown * TheCamera.m_fMouseAccelVertical * FOV/80.0f;
 		}else{
-			BetaOffset = LookLeftRight * fStickSens * (1.0f/14.0f) * FOV/80.0f * CTimer::GetTimeStep();
-			AlphaOffset = LookUpDown * fStickSens * (0.6f/14.0f) * FOV/80.0f * CTimer::GetTimeStep();
+			BetaOffset = LookLeftRight * fStickSens * (1.0f/14.0f) * FOV/80.0f * CTimer::GetTimeStepRender();
+			AlphaOffset = LookUpDown * fStickSens * (0.6f/14.0f) * FOV/80.0f * CTimer::GetTimeStepRender();
 		}
 	}
 
@@ -1511,7 +1511,7 @@ CCam::Process_FollowPedWithMouse(const CVector &CameraTarget, float TargetOrient
 	if(TargetDist < Distance)
 		Distance = TargetDist;
 	else{
-		float f = Pow(fMouseAvoidGeomReturnRate, CTimer::GetTimeStep());
+		float f = Pow(fMouseAvoidGeomReturnRate, CTimer::GetTimeStepRender());
 		Distance = (1.0f - f)*TargetDist + f*Distance;
 		if(TargetDist > 0.05f)
 			Source = TargetCoors + (Source-TargetCoors)*Distance/TargetDist;
@@ -2258,8 +2258,8 @@ CCam::Process_Rocket(const CVector &CameraTarget, float, float, float)
 	}else{
 		float xdir = LookLeftRight < 0.0f ? -1.0f : 1.0f;
 		float ydir = LookUpDown < 0.0f ? -1.0f : 1.0f;
-		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
-		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
+		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
+		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
 	}
 	while(Beta >= PI) Beta -= 2*PI;
 	while(Beta < -PI) Beta += 2*PI;
@@ -2360,13 +2360,13 @@ CCam::Process_M16_1stPerson(const CVector &CameraTarget, float, float, float)
 	}else if(Mode == MODE_HELICANNON_1STPERSON){
 		LookLeftRight /= 128.0f;
 		LookUpDown /= 128.0f;
-		Beta += LookLeftRight*Abs(LookLeftRight)*0.56f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
-		Alpha += LookUpDown*Abs(LookUpDown)*0.48f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
+		Beta += LookLeftRight*Abs(LookLeftRight)*0.56f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
+		Alpha += LookUpDown*Abs(LookUpDown)*0.48f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
 	}else{
 		float xdir = LookLeftRight < 0.0f ? -1.0f : 1.0f;
 		float ydir = LookUpDown < 0.0f ? -1.0f : 1.0f;
-		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
-		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
+		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
+		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
 	}
 	if (!isAttached) {
 		while(Beta >= TWOPI) Beta -= TWOPI;
@@ -2398,7 +2398,7 @@ CCam::Process_M16_1stPerson(const CVector &CameraTarget, float, float, float)
 				Beta = TargetPed->m_attachRotStep;
 				CAutomobile *heli = (CAutomobile*)TargetPed->m_attachedTo;
 				if(heli->IsVehicle() && heli->IsCar() && heli->IsRealHeli() && heli->m_fHeliOrientation > 0.0f){
-					float heliOrient = heli->m_fHeliOrientation + CTimer::GetTimeStep()*0.01f;
+					float heliOrient = heli->m_fHeliOrientation + CTimer::GetTimeStepRender()*0.01f;
 					if(heliOrient < 0.0f) heliOrient += TWOPI;
 					else if(heliOrient > TWOPI) heliOrient -= TWOPI;
 					heli->SetHeliOrientation(heliOrient);
@@ -2407,7 +2407,7 @@ CCam::Process_M16_1stPerson(const CVector &CameraTarget, float, float, float)
 				Beta = -TargetPed->m_attachRotStep;
 				CAutomobile *heli = (CAutomobile*)TargetPed->m_attachedTo;
 				if(heli->IsVehicle() && heli->IsCar() && heli->IsRealHeli() && heli->m_fHeliOrientation > 0.0f){
-					float heliOrient = heli->m_fHeliOrientation - CTimer::GetTimeStep()*0.01f;
+					float heliOrient = heli->m_fHeliOrientation - CTimer::GetTimeStepRender()*0.01f;
 					if(heliOrient < 0.0f) heliOrient += TWOPI;
 					else if(heliOrient > TWOPI) heliOrient -= TWOPI;
 					heli->SetHeliOrientation(heliOrient);
@@ -2564,8 +2564,8 @@ CCam::Process_1stPerson(const CVector &CameraTarget, float TargetOrientation, fl
 		LookUpDown = CPad::GetPad(0)->LookAroundUpDown();
 		float xdir = LookLeftRight < 0.0f ? -1.0f : 1.0f;
 		float ydir = LookUpDown < 0.0f ? -1.0f : 1.0f;
-		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
-		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
+		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
+		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
 		while(Beta >= PI) Beta -= 2*PI;
 		while(Beta < -PI) Beta += 2*PI;
 		if(Alpha > DEGTORAD(60.0f)) Alpha = DEGTORAD(60.0f);
@@ -2623,7 +2623,7 @@ CCam::Process_1stPerson(const CVector &CameraTarget, float TargetOrientation, fl
 				if(((CBike*)CamTargetEntity)->bWheelieCam)
 					TheCamera.m_fAvoidTheGeometryProbsTimer = 50.0f;
 				else{
-					TheCamera.m_fAvoidTheGeometryProbsTimer -= CTimer::GetTimeStep();
+					TheCamera.m_fAvoidTheGeometryProbsTimer -= CTimer::GetTimeStepRender();
 					((CBike*)CamTargetEntity)->bWheelieCam = true;
 				}
 				return;
@@ -2652,7 +2652,7 @@ CCam::Process_1stPerson(const CVector &CameraTarget, float TargetOrientation, fl
 		else if(((CVehicle*)CamTargetEntity)->IsBike() && ((CVehicle*)CamTargetEntity)->pDriver){
 			CVector Neck(0.0f, 0.0f, 0.0f);
 			((CVehicle*)CamTargetEntity)->pDriver->m_pedIK.GetComponentPosition(Neck, PED_NECK);
-			Neck += ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed * CTimer::GetTimeStep();
+			Neck += ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed * CTimer::GetTimeStepRender();
 			Source.z = Neck.z + fBike1stPersonOffsetZ;
 		}
 
@@ -2771,8 +2771,8 @@ CCam::Process_1rstPersonPedOnPC(const CVector&, float TargetOrientation, float, 
 		}else{
 			float xdir = LookLeftRight < 0.0f ? -1.0f : 1.0f;
 			float ydir = LookUpDown < 0.0f ? -1.0f : 1.0f;
-			Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
-			Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
+			Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
+			Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
 		}
 		while(Beta >= PI) Beta -= 2*PI;
 		while(Beta < -PI) Beta += 2*PI;
@@ -2826,9 +2826,9 @@ CCam::Process_1rstPersonPedOnPC(const CVector&, float TargetOrientation, float, 
 			// no mouse wheel FOV buffering here like in normal sniper mode
 			if(CPad::GetPad(0)->SniperZoomIn() || CPad::GetPad(0)->SniperZoomOut()){
 				if(CPad::GetPad(0)->SniperZoomOut())
-					FOV *= (255.0f*CTimer::GetTimeStep() + 10000.0f) / 10000.0f;
+					FOV *= (255.0f*CTimer::GetTimeStepRender() + 10000.0f) / 10000.0f;
 				else
-					FOV /= (255.0f*CTimer::GetTimeStep() + 10000.0f) / 10000.0f;
+					FOV /= (255.0f*CTimer::GetTimeStepRender() + 10000.0f) / 10000.0f;
 			}
 
 			TheCamera.SetMotionBlur(180, 255, 180, 120, MOTION_BLUR_SNIPER);
@@ -2910,8 +2910,8 @@ CCam::Process_Sniper(const CVector &CameraTarget, float TargetOrientation, float
 	}else{
 		float xdir = LookLeftRight < 0.0f ? -1.0f : 1.0f;
 		float ydir = LookUpDown < 0.0f ? -1.0f : 1.0f;
-		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
-		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStep();
+		Beta += SQR(LookLeftRight/100.0f)*xdir*0.8f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
+		Alpha += SQR(LookUpDown/150.0f)*ydir*1.0f/14.0f * FOV/80.0f * CTimer::GetTimeStepRender();
 	}
 	while(Beta >= PI) Beta -= 2*PI;
 	while(Beta < -PI) Beta += 2*PI;
@@ -2939,11 +2939,11 @@ CCam::Process_Sniper(const CVector &CameraTarget, float TargetOrientation, float
 	}
 	if((CPad::GetPad(0)->SniperZoomIn() || CPad::GetPad(0)->SniperZoomOut()) && !UseMouse){
 		if(CPad::GetPad(0)->SniperZoomOut()){
-			FOV *= (255.0f*CTimer::GetTimeStep() + 10000.0f) / 10000.0f;
+			FOV *= (255.0f*CTimer::GetTimeStepRender() + 10000.0f) / 10000.0f;
 			TargetFOV = FOV;
 			FOVSpeed = 0.0f;
 		}else{
-			FOV /= (255.0f*CTimer::GetTimeStep() + 10000.0f) / 10000.0f;
+			FOV /= (255.0f*CTimer::GetTimeStepRender() + 10000.0f) / 10000.0f;
 			TargetFOV = FOV;
 			FOVSpeed = 0.0f;
 		}
@@ -3654,7 +3654,7 @@ CCam::Process_WheelCam(const CVector&, float, float, float)
 		CVector BoatCamPos(0.0f, 0.0f, 0.0f);
 		if(((CVehicle*)CamTargetEntity)->pDriver){
 			((CVehicle*)CamTargetEntity)->pDriver->m_pedIK.GetComponentPosition(BoatCamPos, PED_HEAD);
-			BoatCamPos += ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed * CTimer::GetTimeStep();
+			BoatCamPos += ((CVehicle*)CamTargetEntity)->m_vecMoveSpeed * CTimer::GetTimeStepRender();
 			BoatCamPos += vecWheelCamBoatOffset.x * Right;
 			BoatCamPos += vecWheelCamBoatOffset.y * CamTargetEntity->GetForward();
 			BoatCamPos.z += vecWheelCamBoatOffset.z;
@@ -3765,7 +3765,7 @@ CCam::Process_LightHouse(const CVector &CameraTarget, float, float, float)
 	if(CameraTarget.z > 57.0f && (CameraTarget-Source).Magnitude2D() > 3.2f){
 		// Outside at top
 		if(Timer > 0.0f){
-			Timer -= CTimer::GetTimeStep();
+			Timer -= CTimer::GetTimeStepRender();
 			CamMode = 1;
 		}else{
 			Timer = -24.0f;
@@ -3774,7 +3774,7 @@ CCam::Process_LightHouse(const CVector &CameraTarget, float, float, float)
 	}else if(CameraTarget.z > 57.0f){
 		// Inside at top
 		if(Timer < 0.0f){
-			Timer += CTimer::GetTimeStep();
+			Timer += CTimer::GetTimeStepRender();
 			CamMode = 2;
 		}else{
 			Timer = 24.0f;
@@ -4190,7 +4190,7 @@ CCam::ProcessPedsDeadBaby(void)
 	}else{
 		CamPos = Source;
 		if(CWorld::TestSphereAgainstWorld(CamPos+CVector(0.0f, 0.0f, 0.2f), 0.3f, TheCamera.pTargetEntity, true, true, false, true, false, true) == nil)
-			CamPos.z += DEADCAM_HEIGHT_RATE*CTimer::GetTimeStep();
+			CamPos.z += DEADCAM_HEIGHT_RATE*CTimer::GetTimeStepRender();
 		CVector Right = CrossProduct(TheCamera.pTargetEntity->GetForward(), CVector(0.0f, 0.0f, 1.0f));
 		Right.z = 0.0f;
 		Right.Normalise();
@@ -4463,7 +4463,7 @@ CCam::ProcessArrestCamOne(void)
 
 	if(nUsingWhichCamera == ARRESTCAM_OVERSHOULDER && pStoredCopPed){
 		foundPos = GetLookOverShoulderPos(TheCamera.pTargetEntity, pStoredCopPed, TargetPos, CamSource);
-		float newZ = Source.z + ARRESTCAM_S_ROTATION_UP*CTimer::GetTimeStep();
+		float newZ = Source.z + ARRESTCAM_S_ROTATION_UP*CTimer::GetTimeStepRender();
 		if(CamSource.z > newZ)
 			CamSource.z = newZ;
 	}else if(nUsingWhichCamera >= ARRESTCAM_ALONGGROUND_RIGHT && nUsingWhichCamera <= ARRESTCAM_ALONGGROUND_LEFT_UP){
@@ -4476,9 +4476,9 @@ CCam::ProcessArrestCamOne(void)
 			Right *= -1.0f;
 		if(CWorld::TestSphereAgainstWorld(CamSource + 0.5f*Right, 0.4f, TheCamera.pTargetEntity, true, true, false, true, false, true) == nil){
 			foundPos = true;
-			CamSource += Right*ARRESTCAM_ROTATION_SPEED*CTimer::GetTimeStep();
+			CamSource += Right*ARRESTCAM_ROTATION_SPEED*CTimer::GetTimeStepRender();
 			if(nUsingWhichCamera == ARRESTCAM_ALONGGROUND_RIGHT_UP || nUsingWhichCamera == ARRESTCAM_ALONGGROUND_LEFT_UP){
-				CamSource.z += ARRESTCAM_ROTATION_UP*CTimer::GetTimeStep();
+				CamSource.z += ARRESTCAM_ROTATION_UP*CTimer::GetTimeStepRender();
 			}else{
 				bool found = false;
 				float ground = CWorld::FindGroundZFor3DCoord(CamSource.x, CamSource.y, CamSource.z, &found);
@@ -4499,7 +4499,7 @@ CCam::ProcessArrestCamOne(void)
 		Front.Normalise();
 		if(CWorld::TestSphereAgainstWorld(CamSource + 0.5f*Front, 0.4f, TheCamera.pTargetEntity, true, true, false, true, false, true) == nil){
 			foundPos = true;
-			CamSource += Front*ARRESTCAM_LAMPPOST_TRANSLATE*CTimer::GetTimeStep();
+			CamSource += Front*ARRESTCAM_LAMPPOST_TRANSLATE*CTimer::GetTimeStepRender();
 		}
 	}
 
@@ -4649,8 +4649,8 @@ CCam::Process_FollowPed_Rotation(const CVector &CameraTarget, float TargetOrient
 		BetaOffset = LookLeftRight * TheCamera.m_fMouseAccelHorzntl * FOV/80.0f;
 		AlphaOffset = LookUpDown * TheCamera.m_fMouseAccelVertical * FOV/80.0f;
 	}else{
-		BetaOffset = LookLeftRight * fStickSens * (1.0f/20.0f) * FOV/80.0f * CTimer::GetTimeStep();
-		AlphaOffset = LookUpDown * fStickSens * (0.6f/20.0f) * FOV/80.0f * CTimer::GetTimeStep();
+		BetaOffset = LookLeftRight * fStickSens * (1.0f/20.0f) * FOV/80.0f * CTimer::GetTimeStepRender();
+		AlphaOffset = LookUpDown * fStickSens * (0.6f/20.0f) * FOV/80.0f * CTimer::GetTimeStepRender();
 	}
 
 	// Stop centering once stick has been touched
@@ -4914,12 +4914,12 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 		if (isCar || isBike) {
 			// 0.4f: CAR_FOV_START_SPEED
 			if (DotProduct(car->GetForward(), car->m_vecMoveSpeed) > 0.4f)
-				FOV += (DotProduct(car->GetForward(), car->m_vecMoveSpeed) - 0.4f) * CTimer::GetTimeStep();
+				FOV += (DotProduct(car->GetForward(), car->m_vecMoveSpeed) - 0.4f) * CTimer::GetTimeStepRender();
 		}
 
 		if (FOV > DefaultFOV)
 			// 0.98f: CAR_FOV_FADE_MULT
-			FOV = Pow(0.98f, CTimer::GetTimeStep()) * (FOV - DefaultFOV) + DefaultFOV;
+			FOV = Pow(0.98f, CTimer::GetTimeStepRender()) * (FOV - DefaultFOV) + DefaultFOV;
 
 		FOV = Clamp(FOV, DefaultFOV, DefaultFOV + 30.0f);
 	}
@@ -4984,8 +4984,8 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	else if (velocityRightHeading > camRightHeading + PI)
 		velocityRightHeading = velocityRightHeading - TWOPI;
 
-	float betaChangeMult1 = CTimer::GetTimeStep() * CARCAM_SET[camSetArrPos][10];
-	float betaChangeLimit = CTimer::GetTimeStep() * CARCAM_SET[camSetArrPos][11];
+	float betaChangeMult1 = CTimer::GetTimeStepRender() * CARCAM_SET[camSetArrPos][10];
+	float betaChangeLimit = CTimer::GetTimeStepRender() * CARCAM_SET[camSetArrPos][11];
 
 	float betaChangeMult2 = (car->m_vecMoveSpeed - DotProduct(car->m_vecMoveSpeed, Front) * Front).Magnitude();
 
@@ -5047,8 +5047,8 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	} else {
 		targetAlpha = maxAlphaAllowed;
 	}
-	float maxAlphaBlendAmount = CTimer::GetTimeStep() * CARCAM_SET[camSetArrPos][6];
-	float targetAlphaBlendAmount = (1.0f - Pow(CARCAM_SET[camSetArrPos][5], CTimer::GetTimeStep())) * (targetAlpha - Alpha);
+	float maxAlphaBlendAmount = CTimer::GetTimeStepRender() * CARCAM_SET[camSetArrPos][6];
+	float targetAlphaBlendAmount = (1.0f - Pow(CARCAM_SET[camSetArrPos][5], CTimer::GetTimeStepRender())) * (targetAlpha - Alpha);
 	if (targetAlphaBlendAmount <= maxAlphaBlendAmount) {
 		if (targetAlphaBlendAmount < -maxAlphaBlendAmount)
 			targetAlphaBlendAmount = -maxAlphaBlendAmount;
@@ -5125,7 +5125,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 			yMovement = 0.0;
 			xMovement = 0.0;
 			targetAlpha = Alpha;
-			stepsLeftToChangeBetaByMouse = Max(0.0f, stepsLeftToChangeBetaByMouse - CTimer::GetTimeStep());
+			stepsLeftToChangeBetaByMouse = Max(0.0f, stepsLeftToChangeBetaByMouse - CTimer::GetTimeStepRender());
 			mouseChangesBeta = true;
 		}
 	}
@@ -5143,8 +5143,8 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	float betaSpeedFromStickX = xMovement * CARCAM_SET[camSetArrPos][12];
 
 	float newAngleSpeedMaxBlendAmount = CARCAM_SET[camSetArrPos][9];
-	float angleChangeStep = Pow(CARCAM_SET[camSetArrPos][8], CTimer::GetTimeStep());
-	float targetBetaWithStickBlendAmount = betaSpeedFromStickX + (targetBeta - Beta) / Max(CTimer::GetTimeStep(), 1.0f);
+	float angleChangeStep = Pow(CARCAM_SET[camSetArrPos][8], CTimer::GetTimeStepRender());
+	float targetBetaWithStickBlendAmount = betaSpeedFromStickX + (targetBeta - Beta) / Max(CTimer::GetTimeStepRender(), 1.0f);
 
 	if (targetBetaWithStickBlendAmount < -newAngleSpeedMaxBlendAmount)
 		targetBetaWithStickBlendAmount = -newAngleSpeedMaxBlendAmount;
@@ -5160,7 +5160,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	if (mouseChangesBeta)
 		betaChangePerFrame = betaSpeedFromStickX;
 	else
-		betaChangePerFrame = CTimer::GetTimeStep() * BetaSpeed;
+		betaChangePerFrame = CTimer::GetTimeStepRender() * BetaSpeed;
 	Beta = betaChangePerFrame + Beta;
 
 	if (TheCamera.m_bJustCameOutOfGarage) {
@@ -5202,7 +5202,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 			alphaWithSpeedAccounted = alphaSpeedFromStickY + targetAlpha;
 				Alpha += alphaSpeedFromStickY;
 		} else {
-			alphaWithSpeedAccounted = CTimer::GetTimeStep() * AlphaSpeed + targetAlpha;
+			alphaWithSpeedAccounted = CTimer::GetTimeStepRender() * AlphaSpeed + targetAlpha;
 			Alpha += targetAlphaBlendAmount;
 		}
 
@@ -5258,7 +5258,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 		// LCS uses exactly the same collision code as FollowPedWithMouse, so we will do so.
 
 		// This is only in LCS!
-		float timestepFactor = Pow(0.99f, CTimer::GetTimeStep());
+		float timestepFactor = Pow(0.99f, CTimer::GetTimeStepRender());
 		dontCollideWithCars = (timestepFactor * dontCollideWithCars) + ((1.0f - timestepFactor) * car->m_vecMoveSpeed.Magnitude());
 
 		// Our addition
@@ -5370,7 +5370,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 		}
 
 		float neededTurn = angleToFace - carGunLR;
-		float turnPerFrame = CTimer::GetTimeStep() * (car->GetModelIndex() == MI_FIRETRUCK ? 0.05f : 0.015f);
+		float turnPerFrame = CTimer::GetTimeStepRender() * (car->GetModelIndex() == MI_FIRETRUCK ? 0.05f : 0.015f);
 		if (neededTurn <= turnPerFrame) {
 			if (neededTurn < -turnPerFrame)
 				angleToFace = carGunLR - turnPerFrame;
