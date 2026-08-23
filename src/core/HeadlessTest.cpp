@@ -420,11 +420,77 @@ void HeadlessTestLoop(void)
 	TraceFileHeader header = { { 'R', 'V', 'C', 'T' }, 1, (uint32_t)trackedEntities.size(), (uint32_t)ticks };
 	fwrite(&header, sizeof(header), 1, traceFile);
 
-	for (int32 tick = 0; tick < ticks; tick++)
+	// Under FIXED_TIMESTEP_SIM, `ticks` means "target count of logical ticks
+	// to execute", not "outer loop iterations" - CTimer::Update() runs once
+	// per outer (simulated render-frame) iteration, and CGame::Process() +
+	// sampling run once per logical tick actually drained from the
+	// accumulator (0 or more per outer iteration), mirroring Idle()'s
+	// semantics (see 03-RESEARCH.md Pitfall 2). Each outer iteration
+	// advances frameTimeLogical by gHeadlessForcedFrameTimeMs > 0
+	// (guaranteed by the fps>0.0f check above), so the while always
+	// converges.
+	int32 ticksExecuted = 0;
+	while (ticksExecuted < ticks)
 	{
+		CTimer::Update();
+
+#ifdef FIXED_TIMESTEP_SIM
+		uint32 ticksThisIteration = CTimer::GetLogicalFramesPassed();
+		for (uint32 t = 0; t < ticksThisIteration && ticksExecuted < ticks; t++)
+		{
+			if (!scriptedInputs.empty())
+			{
+				size_t idx = (size_t)ticksExecuted < scriptedInputs.size() ? (size_t)ticksExecuted : scriptedInputs.size() - 1;
+				gHeadlessCurrentInput = scriptedInputs[idx];
+			}
+			else
+			{
+				gHeadlessCurrentInput = CControllerState();
+			}
+
+			CGame::Process();
+
+			// Sample every tracked entity (player and/or [spawn]-declared) once
+			// per logical tick actually executed, in trackedEntities order -
+			// both the 30fps and 144fps runs of the same scenario cover the
+			// same amount of simulated time and produce the same tickCount,
+			// so the resulting record layout is comparable index-for-index by
+			// fidelity-compare (02-03).
+			for (size_t i = 0; i < trackedEntities.size(); i++)
+			{
+				CPhysical *entity = trackedEntities[i].physical;
+
+				TraceRecord record;
+				memset(&record, 0, sizeof(record));
+				record.tick = (uint32_t)ticksExecuted;
+				record.entityId = trackedEntities[i].entityId;
+
+				if (entity != nil)
+				{
+					const CVector &pos = entity->GetPosition();
+					const CVector &right = entity->GetRight();
+					const CVector &forward = entity->GetForward();
+					const CVector &up = entity->GetUp();
+					const CVector &moveSpeed = entity->GetMoveSpeed();
+					const CVector &turnSpeed = entity->GetTurnSpeed();
+
+					record.position[0] = pos.x; record.position[1] = pos.y; record.position[2] = pos.z;
+					record.right[0] = right.x; record.right[1] = right.y; record.right[2] = right.z;
+					record.forward[0] = forward.x; record.forward[1] = forward.y; record.forward[2] = forward.z;
+					record.up[0] = up.x; record.up[1] = up.y; record.up[2] = up.z;
+					record.moveSpeed[0] = moveSpeed.x; record.moveSpeed[1] = moveSpeed.y; record.moveSpeed[2] = moveSpeed.z;
+					record.turnSpeed[0] = turnSpeed.x; record.turnSpeed[1] = turnSpeed.y; record.turnSpeed[2] = turnSpeed.z;
+				}
+
+				fwrite(&record, sizeof(record), 1, traceFile);
+			}
+
+			ticksExecuted++;
+		}
+#else
 		if (!scriptedInputs.empty())
 		{
-			size_t idx = (size_t)tick < scriptedInputs.size() ? (size_t)tick : scriptedInputs.size() - 1;
+			size_t idx = (size_t)ticksExecuted < scriptedInputs.size() ? (size_t)ticksExecuted : scriptedInputs.size() - 1;
 			gHeadlessCurrentInput = scriptedInputs[idx];
 		}
 		else
@@ -432,21 +498,15 @@ void HeadlessTestLoop(void)
 			gHeadlessCurrentInput = CControllerState();
 		}
 
-		CTimer::Update();
 		CGame::Process();
 
-		// Sample every tracked entity (player and/or [spawn]-declared) once
-		// per tick, in trackedEntities order - both the 30fps and 144fps
-		// runs of the same scenario iterate this same fixed order, so the
-		// resulting record layout is comparable index-for-index by
-		// fidelity-compare (02-03).
 		for (size_t i = 0; i < trackedEntities.size(); i++)
 		{
 			CPhysical *entity = trackedEntities[i].physical;
 
 			TraceRecord record;
 			memset(&record, 0, sizeof(record));
-			record.tick = (uint32_t)tick;
+			record.tick = (uint32_t)ticksExecuted;
 			record.entityId = trackedEntities[i].entityId;
 
 			if (entity != nil)
@@ -468,6 +528,9 @@ void HeadlessTestLoop(void)
 
 			fwrite(&record, sizeof(record), 1, traceFile);
 		}
+
+		ticksExecuted++;
+#endif
 	}
 
 	fclose(traceFile);
