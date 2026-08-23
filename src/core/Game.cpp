@@ -864,7 +864,11 @@ void CGame::Process(void)
 		gameProcessPirateCheck = 2;
 	}
 #endif
-	uint32 startTime = CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond();
+	// gbHeadlessTest: pin startTime to 0 so processTime (below) is a
+	// deterministic constant instead of a function of how fast
+	// CStreaming::Update() ran on this particular machine/run. Outside
+	// headless mode this is byte-identical to the original expression.
+	uint32 startTime = gbHeadlessTest ? 0 : (CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond());
 	CStreaming::Update();
 	uint32 processTime = CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond() - startTime;
 	CWindModifiers::Number = 0;
@@ -914,7 +918,9 @@ void CGame::Process(void)
 #endif
 			CPopulation::Update(false);
 		} else {
-			uint32 startTime = CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond();
+			// Same gbHeadlessTest gate as above — keeps this branch's
+			// processTime recompute deterministic under --headless-test.
+			uint32 startTime = gbHeadlessTest ? 0 : (CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond());
 			CPopulation::Update(true);
 			processTime = CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond() - startTime;
 		}

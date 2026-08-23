@@ -720,6 +720,7 @@ CMBlur::OverlayRenderFx(RwCamera *cam, RwRaster *frontBuf)
 				RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void*)rwBLENDONE);
 				RwIm2DRenderIndexedPrimitive(rwPRIMTYPETRILIST, verts, 4, Index, 6);
 
+				// Auditado 2026-08 (Fase 2, harness de fidelidad): CMBlur::AddRenderFx() solo se llama desde CParticle::Render(), invocado por CRenderer::PreRender()/RenderScene_new()/RenderEffects() en el pase de render de Idle(), nunca desde HeadlessTestLoop() — inalcanzable en --headless-test.
 				CreateImmediateModeData(cam, &fxRect[i], verts, CRGBA(255, 255, 255, alpha),
 					CGeneral::GetRandomNumberInRange(-0.002f, 0.002f),
 					CGeneral::GetRandomNumberInRange(-0.002f, 0.002f),

@@ -342,6 +342,7 @@ CEntity::PreRender(void)
 			}
 		}else if(GetModelIndex() == MI_MISSILE){
 			CVector pos = GetPosition();
+			// Auditado 2026-08 (Fase 2, harness de fidelidad): CEntity::PreRender() solo se llama desde CRenderer::PreRender(), invocado en el pase de render de Idle(), nunca desde HeadlessTestLoop() — inalcanzable en --headless-test.
 			float flicker = (CGeneral::GetRandomNumber() & 0xF)/(float)0x10;
 			CShadows::StoreShadowToBeRendered(SHADOWTYPE_ADDITIVE,
 				gpShadowExplosionTex, &pos,

@@ -381,6 +381,7 @@ void CHud::Draw()
 						RwRenderStateSet(rwRENDERSTATEDESTBLEND, (void*)rwBLENDINVDESTALPHA);
 #endif
 						RwRenderStateSet(rwRENDERSTATETEXTURERASTER, RwTextureGetRaster(gpLaserDotTex));
+						// Auditado 2026-08 (Fase 2, harness de fidelidad): CHud::Draw() solo se llama desde el pase de render de Idle(), nunca desde HeadlessTestLoop() — inalcanzable en --headless-test.
 #ifdef FIX_BUGS
 						int intensity = CGeneral::GetRandomNumberInRange(0, 37);
 #else
