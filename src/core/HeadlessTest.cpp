@@ -214,6 +214,15 @@ CPhysical *SpawnScenarioEntity(const mINI::INIMap<std::string> &spawnSection, in
 
 	if (type != "vehicle" && type != "ped")
 	{
+		// WR-06: any entity spawned by an earlier call to
+		// SpawnScenarioEntity() in this same [spawn] loop (see the caller
+		// in HeadlessTestLoop) is already `new`'d and added to CWorld at
+		// this point, and is NOT removed/deleted here. Harmless today
+		// because exit(1) tears down the whole process immediately - the
+		// OS reclaims everything. This assumption would need real cleanup
+		// (CWorld::Remove + delete) if this function is ever reused across
+		// multiple scenario runs in one process (e.g. a future
+		// --headless-batch mode).
 		printf("HeadlessTestLoop: '%s' entity%d_type must be 'vehicle' or 'ped' (got '%s'), aborting.\n",
 			scenarioPath, index, type.c_str());
 		exit(1);
@@ -226,6 +235,10 @@ CPhysical *SpawnScenarioEntity(const mINI::INIMap<std::string> &spawnSection, in
 		int32 modelId = ResolveModelId(modelStr);
 		if (!ValidateModelId(modelId) || CModelInfo::GetModelInfo(modelId)->GetModelType() != MITYPE_VEHICLE)
 		{
+			// WR-06: same "already-spawned entities from a prior loop
+			// iteration are not cleaned up" assumption as above - see the
+			// comment on the entity_type check. Harmless while exit(1)
+			// tears down the whole process.
 			printf("HeadlessTestLoop: '%s' entity%d_model '%s' is not a valid loaded vehicle model, aborting.\n",
 				scenarioPath, index, modelStr.c_str());
 			exit(1);
@@ -248,6 +261,10 @@ CPhysical *SpawnScenarioEntity(const mINI::INIMap<std::string> &spawnSection, in
 			int32 modelId = ResolveModelId(modelStr);
 			if (!ValidateModelId(modelId) || !IsPedModel((int16)modelId))
 			{
+				// WR-06: same "already-spawned entities from a prior loop
+				// iteration are not cleaned up" assumption as above - see
+				// the comment on the entity_type check. Harmless while
+				// exit(1) tears down the whole process.
 				printf("HeadlessTestLoop: '%s' entity%d_model '%s' is not a valid loaded ped model, aborting.\n",
 					scenarioPath, index, modelStr.c_str());
 				exit(1);
