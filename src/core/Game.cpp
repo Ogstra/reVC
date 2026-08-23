@@ -870,7 +870,11 @@ void CGame::Process(void)
 	// headless mode this is byte-identical to the original expression.
 	uint32 startTime = gbHeadlessTest ? 0 : (CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond());
 	CStreaming::Update();
-	uint32 processTime = CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond() - startTime;
+	// gbHeadlessTest: this processTime read was found ungated by
+	// 02-VERIFICATION.md even though startTime (above) already was —
+	// gate it the same way so it doesn't reintroduce a real wall-clock
+	// read. Outside headless mode this is byte-identical to the original.
+	uint32 processTime = gbHeadlessTest ? 0 : (CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond() - startTime);
 	CWindModifiers::Number = 0;
 	if (!CTimer::GetIsPaused())
 	{
@@ -922,7 +926,8 @@ void CGame::Process(void)
 			// processTime recompute deterministic under --headless-test.
 			uint32 startTime = gbHeadlessTest ? 0 : (CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond());
 			CPopulation::Update(true);
-			processTime = CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond() - startTime;
+			// Same gbHeadlessTest gate as above — this recompute was also ungated.
+			processTime = gbHeadlessTest ? 0 : (CTimer::GetCurrentTimeInCycles() / CTimer::GetCyclesPerMillisecond() - startTime);
 		}
 		CWeapon::UpdateWeapons();
 		if (!CCutsceneMgr::IsRunning())
@@ -961,6 +966,10 @@ void CGame::Process(void)
 		if (!CReplay::IsPlayingBack())
 		{
 			PUSH_MEMID(MEMID_CARS);
+			// Inherits determinism from the two gated processTime sites above
+			// (~873/~925); no clock read of its own. Under gbHeadlessTest,
+			// processTime is always 0, so this always takes the
+			// GenerateRandomCars() branch, consistently across runs.
 			if (processTime < 2)
 				CCarCtrl::GenerateRandomCars();
 			CRoadBlocks::GenerateRoadBlocks();
