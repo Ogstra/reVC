@@ -38,6 +38,7 @@ long _dwOperatingSystemVersion;
 
 #include "main.h"
 #include "HeadlessTest.h"
+#include "PlatformTime.h"
 #include "FileMgr.h"
 #include "Text.h"
 #include "Pad.h"
@@ -235,40 +236,11 @@ psGrabScreen(RwCamera *pCamera)
 /*
  *****************************************************************************
  */
-#ifdef _WIN32
-#pragma comment( lib, "Winmm.lib" ) // Needed for time
-RwUInt32
-psTimer(void)
-{
-	RwUInt32 time;
-
-	TIMECAPS TimeCaps;
-	
-	timeGetDevCaps(&TimeCaps, sizeof(TIMECAPS));
-	
-	timeBeginPeriod(TimeCaps.wPeriodMin);
-	
-	time = (RwUInt32) timeGetTime();
-
-	timeEndPeriod(TimeCaps.wPeriodMin);
-	
-	return time;
-}
-#else
 double
 psTimer(void)
 {
-	struct timespec start; 
-#if defined(CLOCK_MONOTONIC_RAW)
-	clock_gettime(CLOCK_MONOTONIC_RAW, &start);
-#elif defined(CLOCK_MONOTONIC_FAST)
-	clock_gettime(CLOCK_MONOTONIC_FAST, &start);
-#else
-	clock_gettime(CLOCK_MONOTONIC, &start);
-#endif
-	return start.tv_sec * 1000.0 + start.tv_nsec/1000000.0;
+	return PlatformTime_GetMs();
 }
-#endif       
 
 
 /*

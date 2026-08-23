@@ -11,11 +11,7 @@ extern "C"
 {
 #endif                          /* __cplusplus */
 
-#ifdef _WIN32
-extern RwUInt32 psTimer(void);
-#else
 extern double psTimer(void);
-#endif
 
 extern RwBool psInitialize(void);
 extern void   psTerminate(void);

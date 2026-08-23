@@ -19,11 +19,7 @@ static RwBool               DefaultVideoMode = TRUE;
 
 RsGlobalType                RsGlobal;
 
-#ifdef _WIN32
-RwUInt32    
-#else
 double
-#endif
 RsTimer(void)
 {
 	return psTimer();

@@ -33,7 +33,6 @@
 #pragma comment( lib, "d3d8.lib" )
 #endif
 #pragma comment( lib, "ddraw.lib" )
-#pragma comment( lib, "Winmm.lib" )
 #pragma comment( lib, "dxguid.lib" )
 #pragma comment( lib, "strmiids.lib" )
 #pragma comment( lib, "dinput8.lib" )
@@ -83,6 +82,7 @@ static psGlobalType PsGlobal;
 
 #include "main.h"
 #include "HeadlessTest.h"
+#include "PlatformTime.h"
 #include "FileMgr.h"
 #include "Text.h"
 #include "Pad.h"
@@ -273,22 +273,10 @@ psGrabScreen(RwCamera *pCamera)
 /*
  *****************************************************************************
  */
-RwUInt32
+double
 psTimer(void)
 {
-	RwUInt32 time;
-
-	TIMECAPS TimeCaps;
-	
-	timeGetDevCaps(&TimeCaps, sizeof(TIMECAPS));
-	
-	timeBeginPeriod(TimeCaps.wPeriodMin);
-	
-	time = (RwUInt32) timeGetTime();
-
-	timeEndPeriod(TimeCaps.wPeriodMin);
-	
-	return time;
+	return PlatformTime_GetMs();
 }
 
 /*

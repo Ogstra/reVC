@@ -262,11 +262,7 @@ extern RwBool
 RsInputDeviceAttach(RsInputDeviceType inputDevice,
 					RsInputEventHandler inputEventHandler);
 
-#ifdef _WIN32
-extern RwUInt32    
-#else
 extern double
-#endif             
 RsTimer(void);
 
 extern void                     
