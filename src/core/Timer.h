@@ -17,6 +17,7 @@ class CTimer
 #ifdef FIX_BUGS
 	static uint32 m_LogicalFrameCounter;
 	static uint32 m_LogicalFramesPassed;
+	static double ms_dFrameTimeLogicalResidual;
 #endif
 public:
 	static bool  m_UserPause;
@@ -78,5 +79,6 @@ public:
 	static float GetTimeStepFix(void) { return GetTimeStep() / GetDefaultTimeStep(); }
 	static uint32 GetLogicalFrameCounter(void) { return m_LogicalFrameCounter; }
 	static uint32 GetLogicalFramesPassed(void) { return m_LogicalFramesPassed; }
+	static float GetLogicalFrameFraction(void) { return (float)(ms_dFrameTimeLogicalResidual / (1000.0 / 30.0)); }
 #endif
 };

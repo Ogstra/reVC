@@ -27,6 +27,7 @@ bool  CTimer::m_CodePause;
 #ifdef FIX_BUGS
 uint32 CTimer::m_LogicalFrameCounter;
 uint32 CTimer::m_LogicalFramesPassed;
+double CTimer::ms_dFrameTimeLogicalResidual;
 #endif
 
 static double g_oldPlatformTimeMs = 0.0;
@@ -77,7 +78,6 @@ void CTimer::Shutdown(void)
 #ifdef FIX_BUGS
 void CTimer::Update(void)
 { 
-	static double frameTimeLogical = 0.0;
 	static double frameTimeFraction = 0.0;
 	static double frameTimeFractionScaled = 0.0;
 	double frameTime;
@@ -105,15 +105,15 @@ void CTimer::Update(void)
 
 	// count frames as if we're running at 30 fps
 	m_LogicalFramesPassed = 0;
-	frameTimeLogical += dblUpdInMs;
-	while (frameTimeLogical >= 1000.0 / 30.0) {
-		frameTimeLogical -= 1000.0 / 30.0;
+	ms_dFrameTimeLogicalResidual += dblUpdInMs;
+	while (ms_dFrameTimeLogicalResidual >= 1000.0 / 30.0) {
+		ms_dFrameTimeLogicalResidual -= 1000.0 / 30.0;
 		m_LogicalFramesPassed++;
 	}
 #ifdef FIXED_TIMESTEP_SIM
 	if (m_LogicalFramesPassed > kMaxTicksPerFrame) {
 		m_LogicalFramesPassed = kMaxTicksPerFrame;
-		frameTimeLogical = 0.0; // discard overflow — never accumulate into a later frame
+		ms_dFrameTimeLogicalResidual = 0.0; // discard overflow — never accumulate into a later frame
 	}
 #endif
 	m_LogicalFrameCounter += m_LogicalFramesPassed;
