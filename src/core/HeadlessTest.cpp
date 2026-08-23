@@ -448,6 +448,8 @@ void HeadlessTestLoop(void)
 				gHeadlessCurrentInput = CControllerState();
 			}
 
+			CPad::UpdatePads();
+
 			CGame::Process();
 			CTimer::SetFrameCounter(CTimer::GetFrameCounter() + 1);
 
@@ -498,6 +500,8 @@ void HeadlessTestLoop(void)
 		{
 			gHeadlessCurrentInput = CControllerState();
 		}
+
+		CPad::UpdatePads();
 
 		CGame::Process();
 
