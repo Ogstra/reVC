@@ -36,6 +36,7 @@
 #include "Camera.h"
 #include "World.h"
 #include "Ped.h"
+#include "Vehicle.h"
 #include "Font.h"
 #include "Pad.h"
 #include "Hud.h"
@@ -1530,6 +1531,17 @@ Idle(void *arg)
 	CTimer::Update();
 
 	CPad::UpdatePads();
+
+#ifdef FIXED_TIMESTEP_SIM
+	// LAT-02: refresh the render-cadence steer accumulator for the player's car/bike once
+	// per render frame, right after the pad is sampled, so the wheel drawing done later this
+	// frame (CAutomobile::PreRender()/CBike::PreRender()) already sees a fresh value.
+	{
+		CVehicle *playerVehRender = FindPlayerVehicle();
+		if (playerVehRender != nil && (playerVehRender->IsCar() || playerVehRender->IsBike()))
+			playerVehRender->ProcessSteerAngleRender(0);
+	}
+#endif
 
 	tbInit();
 

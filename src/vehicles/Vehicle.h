@@ -193,6 +193,10 @@ public:
 	CEntity *m_pCurGroundEntity;
 	CFire *m_pCarFire;
 	float m_fSteerAngle;
+#ifdef FIXED_TIMESTEP_SIM
+	float m_fSteerInputRender;   // render-cadence accumulator, parallel to m_fSteerInput — never read by physics
+	float m_fSteerAngleRender;   // cosmetic-only, consumed by wheel-drawing code instead of m_fSteerAngle
+#endif
 	float m_fGasPedal;
 	float m_fBrakePedal;
 	uint8 VehicleCreatedBy;
@@ -293,6 +297,9 @@ public:
 	void FlagToDestroyWhenNextProcessed(void) {}
 
 	virtual void ProcessControlInputs(uint8) {}
+#ifdef FIXED_TIMESTEP_SIM
+	void ProcessSteerAngleRender(uint8 pad);
+#endif
 	virtual void GetComponentWorldPosition(int32 component, CVector &pos) {}
 	virtual bool IsComponentPresent(int32 component) { return false; }
 	virtual void SetComponentRotation(int32 component, CVector rotation) {}

@@ -75,6 +75,10 @@ CVehicle::CVehicle(uint8 CreatedBy)
 	m_nCurrentGear = 1;
 	m_fChangeGearTime = 0.0f;
 	m_fSteerInput = 0.0f;
+#ifdef FIXED_TIMESTEP_SIM
+	m_fSteerInputRender = 0.0f;
+	m_fSteerAngleRender = 0.0f;
+#endif
 	m_type = ENTITY_TYPE_VEHICLE;
 	VehicleCreatedBy = CreatedBy;
 	m_nRouteSeed = 0;
@@ -213,6 +217,47 @@ CVehicle::~CVehicle()
 		bIsFireTruckOnDuty = false;
 	}
 }
+
+#ifdef FIXED_TIMESTEP_SIM
+// Render-cadence twin of CAutomobile::ProcessControlInputs()/CBike::ProcessControlInputs()'s
+// steer lerp (Automobile.cpp:3106-3123, Bike.cpp:1826-1843). Same lerp, same constants, but
+// writes only into m_fSteerInputRender/m_fSteerAngleRender using CTimer::GetTimeStepRender()
+// instead of CTimer::GetTimeStep() — never touches the physics fields (LAT-02, T-04-03).
+static int16 nLastControlInputRender;
+static float fMouseCentreRangeRender = 0.35f;
+static float fMouseSteerSensRender = -0.0035f;
+static float fMouseCentreMultRender = 0.975f;
+
+void
+CVehicle::ProcessSteerAngleRender(uint8 pad)
+{
+	if(CCamera::m_bUseMouse3rdPerson && !CVehicle::m_bDisableMouseSteering){
+		if(CPad::GetPad(pad)->GetMouseX() != 0.0f){
+			m_fSteerInputRender += fMouseSteerSensRender*CPad::GetPad(pad)->GetMouseX();
+			nLastControlInputRender = 2;
+			if(Abs(m_fSteerInputRender) < fMouseCentreRangeRender)
+				m_fSteerInputRender *= Pow(fMouseCentreMultRender, CTimer::GetTimeStepRender());
+		}else if(CPad::GetPad(pad)->GetSteeringLeftRight() || nLastControlInputRender != 2){
+			// mouse hasn't move, steer with pad like below
+			m_fSteerInputRender += (-CPad::GetPad(pad)->GetSteeringLeftRight()/128.0f - m_fSteerInputRender)*
+				0.2f*CTimer::GetTimeStepRender();
+			nLastControlInputRender = 0;
+		}
+	}else{
+		m_fSteerInputRender += (-CPad::GetPad(pad)->GetSteeringLeftRight()/128.0f - m_fSteerInputRender)*
+			0.2f*CTimer::GetTimeStepRender();
+		nLastControlInputRender = 0;
+	}
+	m_fSteerInputRender = Clamp(m_fSteerInputRender, -1.0f, 1.0f);
+
+	float fValue;
+	if(m_fSteerInputRender < 0.0f)
+		fValue = -sq(m_fSteerInputRender);
+	else
+		fValue = sq(m_fSteerInputRender);
+	m_fSteerAngleRender = DEGTORAD(pHandling->fSteeringLock) * fValue;
+}
+#endif
 
 void
 CVehicle::SetModelIndex(uint32 id)
