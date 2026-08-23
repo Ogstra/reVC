@@ -1538,7 +1538,15 @@ Idle(void *arg)
 	CPointLights::InitPerFrame();
 
 	tbStartTimer(0, "CGame::Process");
+#ifdef FIXED_TIMESTEP_SIM
+	{
+		uint32 ticksThisFrame = CTimer::GetLogicalFramesPassed(); // already capped inside CTimer::Update()
+		for (uint32 i = 0; i < ticksThisFrame; i++)
+			CGame::Process();
+	}
+#else
 	CGame::Process();
+#endif
 	tbEndTimer("CGame::Process");
 	POP_MEMID();
 
