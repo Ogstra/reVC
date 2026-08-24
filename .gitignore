@@ -368,3 +368,10 @@ build-cmake*/
 
 # GSD planning artifacts (never committed)
 .planning/
+
+# GTA Vice City retail game data (user-supplied, copyrighted — never committed)
+# Existing tracked fork-provided files under gamefiles/ (TEXT/*.gxt, models/*.txd,
+# neo/*, gamecontrollerdb.txt) are unaffected: git.gitignore rules never hide
+# already-tracked files. This only stops NEW files (main.scm, .img archives,
+# audio/, anim/, level .dat/.ide/.ipl, etc.) from being staged by accident.
+gamefiles/*
