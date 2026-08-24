@@ -28,10 +28,14 @@ public:
 #ifdef FIXED_TIMESTEP_SIM
 	static const float &GetTimeStepRender(void) { return ms_fTimeStepRender; }
 	static void SetTimeStepRender(float ts) { ms_fTimeStepRender = ts; }
+	static float GetTimeStepRenderInSeconds(void) { return ms_fTimeStepRender / 50.0f; }
+	static float GetTimeStepRenderInMilliseconds(void) { return ms_fTimeStepRender / 50.0f * 1000.0f; }
 #else
 	// Sin tick fijo, GetTimeStep() YA es el dt de render (varía por frame) — alias directo,
 	// sin campo nuevo ni comportamiento nuevo bajo la arquitectura vieja.
 	static const float &GetTimeStepRender(void) { return GetTimeStep(); }
+	static float GetTimeStepRenderInSeconds(void) { return GetTimeStepInSeconds(); }
+	static float GetTimeStepRenderInMilliseconds(void) { return GetTimeStepInMilliseconds(); }
 #endif
 	static float GetTimeStepInSeconds() { return ms_fTimeStep / 50.0f; }
 	static uint32 GetTimeStepInMilliseconds() { return ms_fTimeStep / 50.0f * 1000.0f; }

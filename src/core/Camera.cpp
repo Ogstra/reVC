@@ -3764,7 +3764,7 @@ CCamera::ProcessFade(void)
 	if(m_bFading){
 		if(m_iFadingDirection == FADE_IN){
 			if(m_fTimeToFadeOut != 0.0f)
-				m_fFLOATingFade -= CTimer::GetTimeStepInSeconds() * 255.0f / m_fTimeToFadeOut;
+				m_fFLOATingFade -= CTimer::GetTimeStepRenderInSeconds() * 255.0f / m_fTimeToFadeOut;
 			else
 				m_fFLOATingFade = 0.0f;
 			if (m_fFLOATingFade <= 0.0f) {
@@ -3773,7 +3773,7 @@ CCamera::ProcessFade(void)
 			}
 		}else if(m_iFadingDirection == FADE_OUT){
 			if(m_fTimeToFadeOut != 0.0f)
-				m_fFLOATingFade += CTimer::GetTimeStepInSeconds() * 255.0f / m_fTimeToFadeOut;
+				m_fFLOATingFade += CTimer::GetTimeStepRenderInSeconds() * 255.0f / m_fTimeToFadeOut;
 			else
 				m_fFLOATingFade = 255.0f;
 			if (m_fFLOATingFade >= 255.0f) {
@@ -3793,7 +3793,7 @@ CCamera::ProcessMusicFade(void)
 			if(m_fTimeToFadeMusic == 0.0f)
 				m_fFLOATingFadeMusic = 0.0f;
 			else
-				m_fFLOATingFadeMusic -= 255.0f*CTimer::GetTimeStepInSeconds()/m_fTimeToFadeMusic;
+				m_fFLOATingFadeMusic -= 255.0f*CTimer::GetTimeStepRenderInSeconds()/m_fTimeToFadeMusic;
 			if(m_fFLOATingFadeMusic <= 0.0f){
 				m_bMusicFading = false;
 				m_fFLOATingFadeMusic = 0.0f;
@@ -3802,7 +3802,7 @@ CCamera::ProcessMusicFade(void)
 			if(m_fTimeToFadeMusic == 0.0f)
 				m_fFLOATingFadeMusic = 255.0f;
 			else
-				m_fFLOATingFadeMusic += 255.0f*CTimer::GetTimeStepInSeconds()/m_fTimeToFadeMusic;
+				m_fFLOATingFadeMusic += 255.0f*CTimer::GetTimeStepRenderInSeconds()/m_fTimeToFadeMusic;
 			if(m_fFLOATingFadeMusic >= 255.0f){
 				m_bMusicFading = false;
 				m_fFLOATingFadeMusic = 255.0f;
