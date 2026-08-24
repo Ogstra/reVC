@@ -4,7 +4,7 @@
 
 ## About this fork
 
-Fork of re3/reVC aiming to make physics behave the same at any framerate as they do at 30 FPS. Physics currently match upstream (an earlier attempt at scaling forces by `CTimer::GetTimeStepFix` was reverted — see [`docs/decisions/0001-no-timestep-multipliers.md`](docs/decisions/0001-no-timestep-multipliers.md)); a fixed-30Hz-tick simulation architecture is planned for upcoming phases.
+Fork of re3/reVC aiming to make physics behave the same at any framerate as they do at 30 FPS. Physics currently match upstream (an earlier attempt at scaling forces by `CTimer::GetTimeStepFix` was reverted — see [`docs/decisions/0001-no-timestep-multipliers.md`](docs/decisions/0001-no-timestep-multipliers.md)); a fixed-30Hz-tick simulation architecture with cosmetic render-side extrapolation is implemented — see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) for how it works and how to verify it.
 
 ## Intro
 
