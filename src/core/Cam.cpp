@@ -92,6 +92,17 @@ CCam::Init(void)
 
 float PLAYERPED_LEVEL_SMOOTHING_CONST_INV = 0.6f;
 float PLAYERPED_TREND_SMOOTHING_CONST_INV = 0.8f;
+// Guards the NewSmoothedSpeed division below (.../CTimer::GetTimeStepRender()) against a
+// near-zero dt, expressed as a framerate-independent real-time threshold (seconds) rather
+// than the old "timestep units" constant (0.2f) that quietly rescaled with render cadence:
+// under CTimer::GetTimeStep() (tick-cadence, one call == one 30Hz tick) 0.2f in timestep
+// units was ~4ms of real time and essentially never fired; after the LAT-03 migration to
+// CTimer::GetTimeStepRender() (one call == one render frame), that same 0.2f/4ms boundary
+// is crossed by ordinary frame time above ~250fps, silently disabling player-position
+// smoothing on high-refresh displays. 1ms keeps the guard's original anomaly-detection
+// purpose (dt collapsing to ~0, e.g. right after unpause) without firing at any framerate
+// up to ~1000fps.
+float PLAYERPED_SMOOTHING_MIN_DT_SECONDS = 0.001f;
 
 void
 CCam::Process(void)
@@ -146,7 +157,7 @@ CCam::Process(void)
 
 			CVector NewSmoothedPos, NewSmoothedSpeed;
 			if((SmoothedPos - CamTargetEntity->GetPosition()).MagnitudeSqr() > SQR(3.0f) ||
-			   CTimer::GetTimeStepRender() < 0.2f || Using3rdPersonMouseCam()){
+			   CTimer::GetTimeStepRenderInSeconds() < PLAYERPED_SMOOTHING_MIN_DT_SECONDS || Using3rdPersonMouseCam()){
 				// Reset values
 				NewSmoothedPos = CamTargetEntity->GetPosition();
 				NewSmoothedSpeed = CVector(0.0f, 0.0f, 0.0f);
