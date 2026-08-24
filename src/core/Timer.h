@@ -13,6 +13,7 @@ class CTimer
 	static float ms_fTimeStepNonClipped;
 #ifdef FIXED_TIMESTEP_SIM
 	static float ms_fTimeStepRender;
+	static float ms_fTimeStepRenderNonClipped;
 #endif
 #ifdef FIX_BUGS
 	static uint32 m_LogicalFrameCounter;
@@ -30,12 +31,17 @@ public:
 	static void SetTimeStepRender(float ts) { ms_fTimeStepRender = ts; }
 	static float GetTimeStepRenderInSeconds(void) { return ms_fTimeStepRender / 50.0f; }
 	static float GetTimeStepRenderInMilliseconds(void) { return ms_fTimeStepRender / 50.0f * 1000.0f; }
+	// Render-cadence counterpart to GetTimeStepNonClippedInMilliseconds() — same "no cap" semantics,
+	// needed by call sites (e.g. cutscene flyby splines) that must keep accumulating real elapsed
+	// time through a hitch instead of being clamped like the clipped variant above.
+	static float GetTimeStepRenderNonClippedInMilliseconds(void) { return ms_fTimeStepRenderNonClipped / 50.0f * 1000.0f; }
 #else
 	// Sin tick fijo, GetTimeStep() YA es el dt de render (varía por frame) — alias directo,
 	// sin campo nuevo ni comportamiento nuevo bajo la arquitectura vieja.
 	static const float &GetTimeStepRender(void) { return GetTimeStep(); }
 	static float GetTimeStepRenderInSeconds(void) { return GetTimeStepInSeconds(); }
 	static float GetTimeStepRenderInMilliseconds(void) { return GetTimeStepInMilliseconds(); }
+	static float GetTimeStepRenderNonClippedInMilliseconds(void) { return GetTimeStepNonClippedInMilliseconds(); }
 #endif
 	static float GetTimeStepInSeconds() { return ms_fTimeStep / 50.0f; }
 	static uint32 GetTimeStepInMilliseconds() { return ms_fTimeStep / 50.0f * 1000.0f; }

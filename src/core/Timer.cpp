@@ -21,6 +21,7 @@ float CTimer::ms_fTimeStep;
 float CTimer::ms_fTimeStepNonClipped;
 #ifdef FIXED_TIMESTEP_SIM
 float CTimer::ms_fTimeStepRender;
+float CTimer::ms_fTimeStepRenderNonClipped;
 #endif
 bool  CTimer::m_UserPause;
 bool  CTimer::m_CodePause; 
@@ -147,7 +148,10 @@ void CTimer::Update(void)
 #endif
 
 	ms_fTimeStepNonClipped = ms_fTimeStep;
-	
+#ifdef FIXED_TIMESTEP_SIM
+	ms_fTimeStepRenderNonClipped = ms_fTimeStepRender;
+#endif
+
 	if ( !CRecordDataForGame::IsPlayingBack() )
 	{
 		ms_fTimeStep = Min(3.0f, ms_fTimeStep);
