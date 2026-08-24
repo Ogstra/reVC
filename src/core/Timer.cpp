@@ -138,9 +138,13 @@ void CTimer::Update(void)
 #endif
 	frameTimeFraction -= uint32(frameTimeFraction);
 	frameTimeFractionScaled -= uint32(frameTimeFractionScaled);
-	
+
 	if ( ms_fTimeStep < 0.01f && !GetIsPaused() && !CSpecialFX::bSnapShotActive)
 		ms_fTimeStep = 0.01f;
+#ifdef FIXED_TIMESTEP_SIM
+	if ( ms_fTimeStepRender < 0.01f && !GetIsPaused() && !CSpecialFX::bSnapShotActive)
+		SetTimeStepRender(0.01f);
+#endif
 
 	ms_fTimeStepNonClipped = ms_fTimeStep;
 	
@@ -159,6 +163,9 @@ void CTimer::Update(void)
 	{
 		ms_fTimeStep = 1.0f;
 		m_snTimeInMilliseconds = m_snPreviousTimeInMilliseconds + 16;
+#ifdef FIXED_TIMESTEP_SIM
+		SetTimeStepRender(1.0f);
+#endif
 	}
 
 #ifndef FIXED_TIMESTEP_SIM
