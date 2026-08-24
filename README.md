@@ -10,7 +10,7 @@ Fork of re3/reVC aiming to make physics behave the same at any framerate as they
 
 This fork contains the fully reversed source code for GTA VC ([miami](https://github.com/Ogstra/re3/tree/miami/) branch), based on [re3 by GTAmodding](https://github.com/GTAmodding/re3).
 
-It has been tested and works on Windows, Linux, MacOS and FreeBSD, on x86, amd64, arm and arm64.\
+It has been tested and works on Windows, Linux, MacOS and FreeBSD, on x86, amd64, arm and arm64 (upstream re3/reVC, pre-fork). This fork's fixed-30Hz-tick physics architecture (see [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)) has been build- and run-verified on Windows D3D9 only; other platforms/renderers are best-effort — the architecture doc states exactly what was and wasn't verified per platform.\
 Rendering is handled either by original RenderWare (D3D8)
 or the reimplementation [librw](https://github.com/aap/librw) (D3D9, OpenGL 2.1 or above, OpenGL ES 2.0 or above).\
 Audio is done with MSS (using dlls from original GTA) or OpenAL.
