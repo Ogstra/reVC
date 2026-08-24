@@ -436,22 +436,32 @@ void HeadlessTestLoop(void)
 	{
 		CTimer::Update();
 
+		// Sample input once per OUTER (render-cadence) iteration, before any of this
+		// iteration's ticks run - not once per tick. This mirrors the live path
+		// (main.cpp Idle(): CPad::UpdatePads() runs once, before the tick for-loop,
+		// so all N ticks in that frame share one sampled pad state - real hardware
+		// is only polled once per Idle() call, never once per tick). Sampling per
+		// tick (as this loop previously did) is invisible at fps>=30 (<=1 tick/frame
+		// almost always) but diverges from the live cadence whenever more than one
+		// tick runs per iteration - exactly FID-03's 20/15fps regime - which would
+		// silently falsify the harness as an oracle for that scenario. Found by
+		// gsd-integration-checker during the v1.0 milestone audit.
+		if (!scriptedInputs.empty())
+		{
+			size_t idx = (size_t)ticksExecuted < scriptedInputs.size() ? (size_t)ticksExecuted : scriptedInputs.size() - 1;
+			gHeadlessCurrentInput = scriptedInputs[idx];
+		}
+		else
+		{
+			gHeadlessCurrentInput = CControllerState();
+		}
+
+		CPad::UpdatePads();
+
 #ifdef FIXED_TIMESTEP_SIM
 		uint32 ticksThisIteration = CTimer::GetLogicalFramesPassed();
 		for (uint32 t = 0; t < ticksThisIteration && ticksExecuted < ticks; t++)
 		{
-			if (!scriptedInputs.empty())
-			{
-				size_t idx = (size_t)ticksExecuted < scriptedInputs.size() ? (size_t)ticksExecuted : scriptedInputs.size() - 1;
-				gHeadlessCurrentInput = scriptedInputs[idx];
-			}
-			else
-			{
-				gHeadlessCurrentInput = CControllerState();
-			}
-
-			CPad::UpdatePads();
-
 			CGame::Process();
 			CTimer::SetFrameCounter(CTimer::GetFrameCounter() + 1);
 
@@ -493,18 +503,6 @@ void HeadlessTestLoop(void)
 			ticksExecuted++;
 		}
 #else
-		if (!scriptedInputs.empty())
-		{
-			size_t idx = (size_t)ticksExecuted < scriptedInputs.size() ? (size_t)ticksExecuted : scriptedInputs.size() - 1;
-			gHeadlessCurrentInput = scriptedInputs[idx];
-		}
-		else
-		{
-			gHeadlessCurrentInput = CControllerState();
-		}
-
-		CPad::UpdatePads();
-
 		CGame::Process();
 
 		for (size_t i = 0; i < trackedEntities.size(); i++)

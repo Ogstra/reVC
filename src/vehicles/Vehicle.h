@@ -306,7 +306,15 @@ public:
 	// ProcessSteerAngleRender() (which maintains m_fSteerAngleRender) never runs there.
 	// Pre-existing gap found and fixed while verifying 04-03's own old-architecture
 	// build probe (T-04-09) — not caused by 04-03's own file changes.
-	float GetSteerAngleRender(void) const { return m_fSteerAngleRender; }
+	//
+	// ProcessSteerAngleRender() is only ever invoked (main.cpp Idle()) for
+	// FindPlayerVehicle() — m_fSteerAngleRender is never populated for AI-driven
+	// vehicles, so they must NOT read it (it would stay frozen at its 0.0f
+	// constructor default forever, rendering front wheels permanently un-steered
+	// game-wide). Fall back to the physics-tick value for anything that isn't the
+	// player's own vehicle. Found by gsd-integration-checker during v1.0 milestone
+	// audit, not caught by Phase 4's own verification (player-only test coverage).
+	float GetSteerAngleRender(void) const { return GetStatus() == STATUS_PLAYER ? m_fSteerAngleRender : m_fSteerAngle; }
 #else
 	float GetSteerAngleRender(void) const { return m_fSteerAngle; }
 #endif
