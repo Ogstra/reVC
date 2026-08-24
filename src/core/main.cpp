@@ -1632,7 +1632,12 @@ Idle(void *arg)
 #ifdef FIXED_TIMESTEP_SIM
 		// LAT-04/LAT-05: apply the per-frame render extrapolation offset on top of
 		// the RW matrices PreRender() just finished touching, never on m_matrix.
-		CRenderer::ExtrapolateVisibleEntities();
+		// Guarded by GetIsPaused() like the adjacent camera call site above: the
+		// logical-frame-fraction residual keeps advancing every render frame even
+		// while paused, so without this guard any entity with nonzero move/turn
+		// speed at the moment of pausing would visibly jitter in place.
+		if(!CTimer::GetIsPaused())
+			CRenderer::ExtrapolateVisibleEntities();
 #endif
 
 #ifdef FIX_BUGS
