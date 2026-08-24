@@ -47,7 +47,7 @@ CGame::Process();
 #endif
 ```
 
-`HeadlessTestLoop()` mirrors this exact loop structure for the fidelity harness [VERIFIED: `src/core/HeadlessTest.cpp:434-540`], including per-tick input sampling and trace-record writes, so headless runs and real `Idle()` runs execute physics identically tick-for-tick.
+`HeadlessTestLoop()` mirrors this exact loop structure for the fidelity harness [VERIFIED: `src/core/HeadlessTest.cpp:434-538`]: input is sampled once per outer (render-cadence) iteration, before that iteration's ticks run — never once per tick — matching `Idle()`'s cadence exactly, with per-tick trace-record writes so headless runs and real `Idle()` runs execute physics identically tick-for-tick. (Prior to the v1.0 milestone audit this loop sampled input once per tick instead; found by `gsd-integration-checker` and fixed, since the two cadences only diverge when more than one tick runs per frame — exactly FID-03's 20/15fps regime.)
 
 ## Forced 30Hz dt during simulation
 
@@ -153,7 +153,7 @@ static const float &GetTimeStepRender(void) { return GetTimeStep(); }
 #endif
 ```
 
-[VERIFIED: `src/core/Timer.h:29-45`]. This means callers of `GetTimeStepRender()` (e.g. `Cam.cpp`/`Camera.cpp`, ~76 call sites migrated in Phase 4) never carry their own `#ifdef FIXED_TIMESTEP_SIM` — the guard is confined to the one declaration site. The same shape repeats for `CVehicle::GetSteerAngleRender()` [VERIFIED: `src/vehicles/Vehicle.h:300-312`].
+[VERIFIED: `src/core/Timer.h:29-45`]. This means callers of `GetTimeStepRender()` (e.g. `Cam.cpp`/`Camera.cpp`, ~76 call sites migrated in Phase 4) never carry their own `#ifdef FIXED_TIMESTEP_SIM` — the guard is confined to the one declaration site. The same shape repeats for `CVehicle::GetSteerAngleRender()` [VERIFIED: `src/vehicles/Vehicle.h:300-312`], with one addition inside its `FIXED_TIMESTEP_SIM` branch: `ProcessSteerAngleRender()` (`main.cpp:1535`) only ever populates `m_fSteerAngleRender` for `FindPlayerVehicle()`, so `GetSteerAngleRender()` falls back to the physics-tick `m_fSteerAngle` for any vehicle where `GetStatus() != STATUS_PLAYER` — otherwise every AI-driven car/bike would read a value frozen at its constructor default (0.0f), rendering front wheels permanently un-steered game-wide. Found and fixed during the v1.0 milestone audit (`gsd-integration-checker`).
 
 ## Platform coverage (PLAT-04/06)
 
