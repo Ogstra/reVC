@@ -43,9 +43,6 @@ cAudioManager::cAudioManager()
 	m_nAudioEntitiesCount = 0;
 	m_FrameCounter = 0;
 	m_bReduceReleasingPriority = FALSE;
-#ifdef FIX_HIGH_FPS_BUGS
-	m_nLastServiceMs = 0;
-#endif
 	m_bTimerJustReset = FALSE;
 	m_nTimer = 0;
 }
@@ -112,14 +109,6 @@ cAudioManager::Terminate()
 void
 cAudioManager::Service()
 {
-#ifdef FIX_HIGH_FPS_BUGS
-	if (m_bIsInitialised && !CTimer::GetIsUserPaused() && !m_bTimerJustReset) {
-		const uint32 now = CTimer::GetTimeInMillisecondsPauseMode();
-		if (m_nLastServiceMs != 0 && now - m_nLastServiceMs < AUDIO_TICK_MS)
-			return;
-		m_nLastServiceMs = now;
-	}
-#endif
 	GenerateIntegerRandomNumberTable();
 	if (m_bTimerJustReset) {
 		ResetAudioLogicTimers(m_nTimer);
@@ -599,10 +588,6 @@ cAudioManager::ServiceSoundEffects()
 	AdjustSamplesVolume();
 #endif
 	ProcessActiveQueues();
-	}
-#ifdef AUDIO_OAL
-	SampleManager.Service();
-#endif
 	for (int32 i = 0; i < m_sAudioScriptObjectManager.m_nScriptObjectEntityTotal; i++) {
 		cAudioScriptObject *object = (cAudioScriptObject *)m_asAudioEntities[m_sAudioScriptObjectManager.m_anScriptObjectEntityIndices[i]].m_pEntity;
 		delete object;
@@ -610,6 +595,10 @@ cAudioManager::ServiceSoundEffects()
 		DestroyEntity(m_sAudioScriptObjectManager.m_anScriptObjectEntityIndices[i]);
 	}
 	m_sAudioScriptObjectManager.m_nScriptObjectEntityTotal = 0;
+	}
+#ifdef AUDIO_OAL
+	SampleManager.Service();
+#endif
 }
 
 uint8
