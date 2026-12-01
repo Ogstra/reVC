@@ -4392,7 +4392,11 @@ CPed::PedSetInCarCB(CAnimBlendAssociation *animAssoc, void *arg)
 
 		if (!veh->bEngineOn) {
 			veh->bEngineOn = true;
+#ifdef FIX_BUGS
+			DMAudio.PlayOneShot(veh->m_audioEntityId, SOUND_CAR_ENGINE_START, 1.0f);
+#else
 			DMAudio.PlayOneShot(ped->m_audioEntityId, SOUND_CAR_ENGINE_START, 1.0f);
+#endif
 		}
 		if (ped->m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER && ped->CharCreatedBy == RANDOM_CHAR
 			&& ped != FindPlayerPed() && ped->m_nPedType != PEDTYPE_EMERGENCY) {
@@ -9602,7 +9606,10 @@ CPed::Dress(void)
 	int mi = GetModelIndex();
 	m_modelIndex = -1;
 	SetModelIndex(mi);
-	m_nPedState = PED_IDLE;
+	if (InVehicle())
+		m_nPedState = PED_DRIVING;
+	else
+		m_nPedState = PED_IDLE;
 	m_nLastPedState = PED_NONE;
 	m_objective = OBJECTIVE_NONE;
 	m_prevObjective = OBJECTIVE_NONE;
