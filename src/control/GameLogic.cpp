@@ -180,6 +180,7 @@ CGameLogic::Update()
 				takeMoney = 1500;
 				break;
 			}
+			const bool bUsedOutOfJailFreeCard = pPlayerInfo.m_bGetOutOfJailFree;
 			if (pPlayerInfo.m_bGetOutOfJailFree) {
 				pPlayerInfo.m_bGetOutOfJailFree = false;
 			} else {
@@ -211,7 +212,10 @@ CGameLogic::Update()
 			CRestart::OverridePoliceStationLevel = LEVEL_GENERIC;
 			PassTime(720);
 			RestorePlayerStuffDuringResurrection(pPlayerInfo.m_pPed, vecRestartPos, fRestartFloat);
-			pPlayerInfo.m_pPed->ClearWeapons();
+#ifdef FIX_BUGS
+			if (!bUsedOutOfJailFreeCard)
+#endif
+				pPlayerInfo.m_pPed->ClearWeapons();
 			SortOutStreamingAndMemory(pPlayerInfo.GetPos());
 			TheCamera.m_fCamShakeForce = 0.0f;
 			TheCamera.SetMotionBlur(0, 0, 0, 0, MOTION_BLUR_NONE);

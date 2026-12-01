@@ -218,6 +218,10 @@ CVehicleModelInfo::CreateInstance(void)
 	}else{
 		ms_compsUsed[0] = -1;
 		ms_compsUsed[1] = -1;
+#ifdef FIX_BUGS
+		ms_compsToUse[0] = -2;
+		ms_compsToUse[1] = -2;
+#endif
 	}
 	return (RwObject*)clump;
 }
