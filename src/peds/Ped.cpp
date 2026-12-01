@@ -1136,7 +1136,11 @@ CPed::MoveHeadToLook(void)
 		bool handFreeToMove = false;
 		AnimationId animToPlay = ANIM_STD_NUM;
 
-		if (!GetWeapon()->IsType2Handed() && GetWeapon()->m_eWeaponType != WEAPONTYPE_ROCKETLAUNCHER)
+		if (!GetWeapon()->IsType2Handed() && GetWeapon()->m_eWeaponType != WEAPONTYPE_ROCKETLAUNCHER
+#ifdef FIX_BUGS
+			&& GetWeapon()->m_eWeaponType != WEAPONTYPE_CHAINSAW
+#endif
+		)
 			handFreeToMove = true;
 
 		if (IsPlayer() && handFreeToMove) {
@@ -4632,6 +4636,9 @@ CPed::GiveDelayedWeapon(eWeaponType weapon, uint32 ammo)
 int32
 CPed::GiveWeapon(eWeaponType weaponType, uint32 ammo, bool unused)
 {
+#ifdef FIX_BUGS
+	ammo = Max(1u, ammo);
+#endif
 	int slot = GetWeaponSlot(weaponType);
 
 	if (m_weapons[slot].m_eWeaponType == weaponType) {
