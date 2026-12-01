@@ -4588,7 +4588,11 @@ CPed::PedSetInCarCB(CAnimBlendAssociation *animAssoc, void *arg)
 
 		if (!veh->bEngineOn) {
 			veh->bEngineOn = true;
+#ifdef FIX_BUGS
+			DMAudio.PlayOneShot(veh->m_audioEntityId, SOUND_CAR_ENGINE_START, 1.0f);
+#else
 			DMAudio.PlayOneShot(ped->m_audioEntityId, SOUND_CAR_ENGINE_START, 1.0f);
+#endif
 		}
 		if (ped->m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER && ped->CharCreatedBy == RANDOM_CHAR
 			&& ped != FindPlayerPed() && ped->m_nPedType != PEDTYPE_EMERGENCY) {
@@ -4760,6 +4764,9 @@ CPed::RemoveWeaponModel(int modelId)
 uint32
 CPed::GiveWeapon(eWeaponType weaponType, uint32 ammo)
 {
+#ifdef FIX_BUGS
+	ammo = Max(1u, ammo);
+#endif
 	CWeapon &weapon = GetWeapon(weaponType);
 
 	if (HasWeapon(weaponType)) {
