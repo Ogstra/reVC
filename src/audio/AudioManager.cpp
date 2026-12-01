@@ -567,6 +567,11 @@ cAudioManager::ServiceSoundEffects()
 		}
 		ClearActiveSamples();
 	}
+#ifdef FIX_HIGH_FPS_BUGS
+	// Prevent audio queues and entity interrogation from running faster than the 30 Hz game tick
+	if (CTimer::GetLogicalFramesPassed() != 0)
+#endif
+	{
 	m_nActiveQueue = m_nActiveQueue == 1 ? 0 : 1;
 #ifdef AUDIO_REVERB
 	if(m_bIsSurround) ProcessReverb();
@@ -583,9 +588,6 @@ cAudioManager::ServiceSoundEffects()
 	AdjustSamplesVolume();
 #endif
 	ProcessActiveQueues();
-#ifdef AUDIO_OAL
-	SampleManager.Service();
-#endif
 	for (int32 i = 0; i < m_sAudioScriptObjectManager.m_nScriptObjectEntityTotal; i++) {
 		cAudioScriptObject *object = (cAudioScriptObject *)m_asAudioEntities[m_sAudioScriptObjectManager.m_anScriptObjectEntityIndices[i]].m_pEntity;
 		delete object;
@@ -593,6 +595,10 @@ cAudioManager::ServiceSoundEffects()
 		DestroyEntity(m_sAudioScriptObjectManager.m_anScriptObjectEntityIndices[i]);
 	}
 	m_sAudioScriptObjectManager.m_nScriptObjectEntityTotal = 0;
+	}
+#ifdef AUDIO_OAL
+	SampleManager.Service();
+#endif
 }
 
 uint8

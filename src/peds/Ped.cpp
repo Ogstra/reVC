@@ -1136,7 +1136,11 @@ CPed::MoveHeadToLook(void)
 		bool handFreeToMove = false;
 		AnimationId animToPlay = ANIM_STD_NUM;
 
-		if (!GetWeapon()->IsType2Handed() && GetWeapon()->m_eWeaponType != WEAPONTYPE_ROCKETLAUNCHER)
+		if (!GetWeapon()->IsType2Handed() && GetWeapon()->m_eWeaponType != WEAPONTYPE_ROCKETLAUNCHER
+#ifdef FIX_BUGS
+			&& GetWeapon()->m_eWeaponType != WEAPONTYPE_CHAINSAW
+#endif
+		)
 			handFreeToMove = true;
 
 		if (IsPlayer() && handFreeToMove) {
@@ -4388,7 +4392,11 @@ CPed::PedSetInCarCB(CAnimBlendAssociation *animAssoc, void *arg)
 
 		if (!veh->bEngineOn) {
 			veh->bEngineOn = true;
+#ifdef FIX_BUGS
+			DMAudio.PlayOneShot(veh->m_audioEntityId, SOUND_CAR_ENGINE_START, 1.0f);
+#else
 			DMAudio.PlayOneShot(ped->m_audioEntityId, SOUND_CAR_ENGINE_START, 1.0f);
+#endif
 		}
 		if (ped->m_objective == OBJECTIVE_ENTER_CAR_AS_DRIVER && ped->CharCreatedBy == RANDOM_CHAR
 			&& ped != FindPlayerPed() && ped->m_nPedType != PEDTYPE_EMERGENCY) {
@@ -4632,6 +4640,9 @@ CPed::GiveDelayedWeapon(eWeaponType weapon, uint32 ammo)
 int32
 CPed::GiveWeapon(eWeaponType weaponType, uint32 ammo, bool unused)
 {
+#ifdef FIX_BUGS
+	ammo = Max(1u, ammo);
+#endif
 	int slot = GetWeaponSlot(weaponType);
 
 	if (m_weapons[slot].m_eWeaponType == weaponType) {
@@ -9595,7 +9606,10 @@ CPed::Dress(void)
 	int mi = GetModelIndex();
 	m_modelIndex = -1;
 	SetModelIndex(mi);
-	m_nPedState = PED_IDLE;
+	if (InVehicle())
+		m_nPedState = PED_DRIVING;
+	else
+		m_nPedState = PED_IDLE;
 	m_nLastPedState = PED_NONE;
 	m_objective = OBJECTIVE_NONE;
 	m_prevObjective = OBJECTIVE_NONE;

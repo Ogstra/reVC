@@ -1061,6 +1061,11 @@ CPickups::DoPickUpEffects(CEntity *entity)
 		} else
 			colorId = WeaponForModel(entity->GetModelIndex());
 
+#ifdef FIX_BUGS
+		if (entity->GetModelIndex() == MI_MINIGUN2)
+			colorId = 0;
+#endif
+
 		const CVector& pos = pickup->m_vecPos;
 		if (doOuterGlow) {
 			bool corona1 = false;
