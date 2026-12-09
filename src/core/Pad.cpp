@@ -1591,6 +1591,11 @@ int CPad::XInputJoy1 = 0;
 int CPad::XInputJoy2 = 1;
 void CPad::AffectFromXinput(uint32 pad)
 {
+#ifdef DINPUT_SONY_FALLBACK
+	// logical pad before the XInputJoy1/2 remap: logical 0 uses the first Sony DirectInput pad, logical 1 the second.
+	// m_bMapPadOneToPadTwo is honoured because UpdatePads already passes the swapped logical index.
+	uint32 sonyPad = pad;
+#endif
 	pad = pad == 0 ? XInputJoy1 : XInputJoy2;
 	if (pad == -1) // LoadINIControllerSettings can set it to -1
 		return;
@@ -1651,6 +1656,10 @@ void CPad::AffectFromXinput(uint32 pad)
 
 		XInputSetState(pad, &VibrationState);
 	}
+#ifdef DINPUT_SONY_FALLBACK
+	else
+		PsGetSonyPadState(sonyPad, &PCTempJoyState);
+#endif
 }
 #endif
 
