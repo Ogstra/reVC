@@ -809,7 +809,13 @@ cSampleManager::Initialise(void)
 		int index = 0;
 		_maxSamples = Min(MAXCHANNELS, providers[index].sources);
 		
+#ifdef FIX_BUGS
+		// Mix at 48 kHz instead of DIGITALRATE (32 kHz): the radio stations and user MP3s are 44.1 kHz, and a
+		// 32 kHz mixer low-passed them at 16 kHz before the OS resampled the result back up, dulling the music.
+		ALCint attr[] = {ALC_FREQUENCY,48000,
+#else
 		ALCint attr[] = {ALC_FREQUENCY,MAX_FREQ,
+#endif
 						ALC_MONO_SOURCES, MAX_DIGITAL_MIXER_CHANNELS - MAX2DCHANNELS,
 						ALC_STEREO_SOURCES, MAX2DCHANNELS,
 						0,
