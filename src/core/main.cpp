@@ -1581,7 +1581,25 @@ Idle(void *arg)
 		FrontEndMenuManager.Process();
 
 	tbStartTimer(0, "DMAudio.Service");
+#ifdef FIXED_TIMESTEP_SIM
+	// quick 261209-lms: the audio engine expects one Service() per 30Hz game frame. Sample
+	// lifetimes and fades subtract GetTimeStepFix() (pinned to 1.0 under the fixed tick), and
+	// m_FrameCounter cadences and doppler deltas count calls, so servicing once per render frame
+	// made audio run ~5x fast at 144 FPS. Logical ticks accrue in real time even while paused,
+	// so paused and menu frames are covered by this same loop. Each call is shown exactly one
+	// logical frame so the FIX_BUGS countdowns on the audio path (PolRadio) step by 1 and never
+	// jump past zero; the real value is restored afterwards for per-render-frame readers
+	// (radio station name display).
+	{
+		uint32 ticksThisFrame = CTimer::GetLogicalFramesPassed();
+		CTimer::SetLogicalFramesPassed(1);
+		for (uint32 i = 0; i < ticksThisFrame; i++)
+			DMAudio.Service();
+		CTimer::SetLogicalFramesPassed(ticksThisFrame);
+	}
+#else
 	DMAudio.Service();
+#endif
 	tbEndTimer("DMAudio.Service");
 
 	if(CGame::bDemoMode && CTimer::GetTimeInMilliseconds() > (3*60 + 30)*1000 && !CCutsceneMgr::IsCutsceneProcessing()){

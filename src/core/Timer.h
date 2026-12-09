@@ -89,6 +89,10 @@ public:
 	static float GetTimeStepFix(void) { return GetTimeStep() / GetDefaultTimeStep(); }
 	static uint32 GetLogicalFrameCounter(void) { return m_LogicalFrameCounter; }
 	static uint32 GetLogicalFramesPassed(void) { return m_LogicalFramesPassed; }
+#ifdef FIXED_TIMESTEP_SIM
+	// Only so Idle() can give each per-tick audio Service() call exactly one logical frame (quick 261209-lms).
+	static void SetLogicalFramesPassed(uint32 n) { m_LogicalFramesPassed = n; }
+#endif
 	static float GetLogicalFrameFraction(void) { return (float)(ms_dFrameTimeLogicalResidual / (1000.0 / 30.0)); }
 #endif
 };
