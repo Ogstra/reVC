@@ -2904,6 +2904,69 @@ HRESULT CapturePad(RwInt32 padID)
 	return S_OK;
 }
 
+#ifdef DINPUT_SONY_FALLBACK
+// Sony Interactive Entertainment: DS4 (PID 0x05C4/0x09CC), DualSense (0x0CE6), DualSense Edge (0x0DF2).
+// Any device with this VID is accepted; they all share the same DirectInput HID layout.
+#define SONY_VENDOR_ID 0x054C
+
+// Reads the n-th Sony DirectInput pad into state with a fixed layout, like AffectFromXinput does for XInput pads.
+// Returns false if there is no such pad or DirectInput fails (focus lost, unplugged); the next frame retries.
+bool PsGetSonyPadState(RwInt32 n, CControllerState *state)
+{
+	if ( n < 0 )
+		return false;
+
+	LPDIRECTINPUTDEVICE8 pDevice = nil;
+	int32 slot = -1;
+	int32 found = 0;
+	for ( int32 i = 0; i < MAX_JOYSTICKS; i++ )
+	{
+		LPDIRECTINPUTDEVICE8 dev = i == 0 ? PSGLOBAL(joy1) : PSGLOBAL(joy2);
+		if ( dev == nil || AllValidWinJoys.m_aJoys[i].m_nVendorID != SONY_VENDOR_ID )
+			continue;
+		if ( found == n )
+		{
+			pDevice = dev;
+			slot = i;
+			break;
+		}
+		found++;
+	}
+	if ( pDevice == nil )
+		return false;
+
+	// Single Acquire per call: unlike CapturePad we never loop on DIERR_INPUTLOST, this runs every frame.
+	if ( FAILED(pDevice->Poll()) )
+	{
+		if ( FAILED(pDevice->Acquire()) )
+			return false;
+		if ( FAILED(pDevice->Poll()) )
+			return false;
+	}
+
+	DIJOYSTATE2 js;
+	if ( FAILED(pDevice->GetDeviceState(sizeof(DIJOYSTATE2), &js)) )
+		return false;
+
+	state->Square = (js.rgbButtons[0] & 0x80) ? 255 : 0;
+	state->Cross = (js.rgbButtons[1] & 0x80) ? 255 : 0;
+	state->Circle = (js.rgbButtons[2] & 0x80) ? 255 : 0;
+	state->Triangle = (js.rgbButtons[3] & 0x80) ? 255 : 0;
+
+	// X/Y ranges were set to DEVICE_AXIS_MIN..MAX by _InputAddJoyStick; DirectInput Y is down-positive,
+	// which already matches the XInput path's -ly (up = negative LeftStickY)
+	float lx = Clamp((float)js.lX / (float)((DEVICE_AXIS_MAX - DEVICE_AXIS_MIN) / 2), -1.0f, 1.0f);
+	float ly = Clamp((float)js.lY / (float)((DEVICE_AXIS_MAX - DEVICE_AXIS_MIN) / 2), -1.0f, 1.0f);
+	if ( Abs(lx) > 0.3f || Abs(ly) > 0.3f )
+	{
+		state->LeftStickX = (int32)(lx * 128.0f);
+		state->LeftStickY = (int32)(ly * 128.0f);
+	}
+
+	return true;
+}
+#endif // DINPUT_SONY_FALLBACK
+
 void _InputInitialiseJoys()
 {
 	DIPROPDWORD prop;
