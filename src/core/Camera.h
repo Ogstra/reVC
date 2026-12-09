@@ -538,6 +538,7 @@ public:
 	static bool m_bUseMouse3rdPerson;
 #ifdef FREE_CAM
 	static bool bFreeCam;
+	static bool bFreeCamSAStyle;	// false: VC style (fixed camera logic when not steered), true: original SA style
 #endif
 
 	// High level and misc
