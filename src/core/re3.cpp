@@ -500,6 +500,10 @@ bool LoadINISettings()
 	ReadIniIfExists("Display", "Brightness", &FrontEndMenuManager.m_PrefsBrightness);
 	ReadIniIfExists("Display", "DrawDistance", &FrontEndMenuManager.m_PrefsLOD);
 	ReadIniIfExists("Display", "Subtitles", &FrontEndMenuManager.m_PrefsShowSubtitles);
+#ifdef FREE_CAM
+	ReadIniIfExists("Display", "FreeCam", &CCamera::bFreeCam);
+	ReadIniIfExists("Display", "FreeCamStyleSA", &CCamera::bFreeCamSAStyle);
+#endif
 	ReadIniIfExists("Graphics", "AspectRatio", &FrontEndMenuManager.m_PrefsUseWideScreen);
 	ReadIniIfExists("Graphics", "VSync", &FrontEndMenuManager.m_PrefsVsyncDisp);
 	ReadIniIfExists("Graphics", "FrameLimiter", &FrontEndMenuManager.m_PrefsFrameLimiter);
@@ -607,6 +611,10 @@ void SaveINISettings()
 	StoreIni("Display", "Brightness", FrontEndMenuManager.m_PrefsBrightness);
 	StoreIni("Display", "DrawDistance", FrontEndMenuManager.m_PrefsLOD);
 	StoreIni("Display", "Subtitles", FrontEndMenuManager.m_PrefsShowSubtitles);
+#ifdef FREE_CAM
+	StoreIni("Display", "FreeCam", (uint8)CCamera::bFreeCam);
+	StoreIni("Display", "FreeCamStyleSA", (uint8)CCamera::bFreeCamSAStyle);
+#endif
 	StoreIni("Graphics", "AspectRatio", FrontEndMenuManager.m_PrefsUseWideScreen);
 	StoreIni("Graphics", "VSync", FrontEndMenuManager.m_PrefsVsyncDisp);
 	StoreIni("Graphics", "FrameLimiter", FrontEndMenuManager.m_PrefsFrameLimiter);

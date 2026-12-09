@@ -59,7 +59,8 @@
 #endif
 
 #ifdef FREE_CAM
-	#define FREE_CAM_TOGGLE MENUACTION_CFO_SELECT, "FEC_FRC", { new CCFOSelect((int8*)&TheCamera.bFreeCam, "Display", "FreeCam", off_on, 2, false) },
+	// Off / VC (behaves like the fixed camera when not steered) / SA (original SA-style free camera)
+	#define FREE_CAM_TOGGLE MENUACTION_CFO_DYNAMIC, "FEC_FRC", { new CCFODynamic(nil, nil, nil, FreeCamDraw, FreeCamButtonPress) },
 #else
 	#define FREE_CAM_TOGGLE
 #endif
@@ -107,6 +108,33 @@
 
 const char *filterNames[] = { "FEM_NON", "FEM_SIM", "FEM_NRM", "FEM_MOB" };
 const char *off_on[] = { "FEM_OFF", "FEM_ON" };
+
+#ifdef FREE_CAM
+static wchar *
+FreeCamDraw(bool *disabled, bool userHovering)
+{
+	(void)userHovering;
+	*disabled = false;
+	if (!TheCamera.bFreeCam)
+		return TheText.Get("FEM_OFF");
+	static wchar text[8];
+	AsciiToUnicode(TheCamera.bFreeCamSAStyle ? "SA" : "VC", text);
+	return text;
+}
+
+static void
+FreeCamButtonPress(int8 action)
+{
+	if (action != FEOPTION_ACTION_LEFT && action != FEOPTION_ACTION_RIGHT && action != FEOPTION_ACTION_SELECT)
+		return;
+	// cycle Off -> VC -> SA (right/select), reverse with left
+	int state = !TheCamera.bFreeCam ? 0 : (TheCamera.bFreeCamSAStyle ? 2 : 1);
+	state = (state + (action == FEOPTION_ACTION_LEFT ? 2 : 1)) % 3;
+	TheCamera.bFreeCam = state != 0;
+	TheCamera.bFreeCamSAStyle = state == 2;
+	FrontEndMenuManager.SaveSettings();
+}
+#endif
 
 static const int frameLimits[] = {30, 40, 50, 60, 75, 90, 100, 120, 144, 165, 180, 200, 240};
 
@@ -216,6 +244,7 @@ void RestoreDefDisplay(int8 action) {
 	#endif
 	#ifdef FREE_CAM
 		TheCamera.bFreeCam = true;
+		TheCamera.bFreeCamSAStyle = false;
 	#endif
 	#ifdef PED_CAR_DENSITY_SLIDERS
 		CIniFile::LoadIniFile();

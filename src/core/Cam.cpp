@@ -31,6 +31,24 @@ int16 DebugCamMode;
 
 #ifdef FREE_CAM
 bool CCamera::bFreeCam = true;	// free camera on by default
+bool CCamera::bFreeCamSAStyle = false;	// VC style by default
+
+#ifdef FIX_BUGS
+// The fixed car camera's (WorkOutCamHeight) zoom-dependent elevation: it raises Source by
+// Sin(Alpha + AlphaOffset) times the horizontal distance
+static float
+FixedCarCamAlphaOffset(void)
+{
+	float zoomvalue = Max(TheCamera.CarZoomValueSmooth, 0.1f);
+	if(TheCamera.CarZoomIndicator == CAM_ZOOM_1)
+		return CGeneral::GetATanOfXY(23.0f, zoomvalue);
+	if(TheCamera.CarZoomIndicator == CAM_ZOOM_2)
+		return CGeneral::GetATanOfXY(10.8f, zoomvalue);
+	if(TheCamera.CarZoomIndicator == CAM_ZOOM_3)
+		return CGeneral::GetATanOfXY(7.0f, zoomvalue);
+	return 0.0f;
+}
+#endif
 int nPreviousMode = -1;
 #endif
 
@@ -4815,6 +4833,52 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	uint8 nextDirectionIsForward = !(pad->GetLookBehindForCar() || pad->GetLookBehindForPed() || pad->GetLookLeft() || pad->GetLookRight()) &&
 		DirectionWasLooking == LOOKING_FORWARD;
 
+#ifdef FIX_BUGS
+	// VC style: while the player isn't steering the camera, cars use the fixed camera's own algorithm
+	// (Process_Cam_On_A_String), starting from wherever the view currently is, so the free camera behaves exactly like
+	// the fixed one when the mouse/right stick is left alone. Free control resumes from that same view on input.
+	static bool freeCamHandedToFixed = false;
+	static uint32 lastFreeCamInputTime = 0;
+	bool resumeFromFixedCam = false;
+	if (!CCamera::bFreeCamSAStyle && isCar && car->GetModelIndex() != MI_RHINO) {
+		bool camInput = false;
+		if (Abs(pad->GetCarGunLeftRight()) > 10 || Abs(pad->GetCarGunUpDown()) > 10)
+			camInput = true;
+		if (CCamera::m_bUseMouse3rdPerson && CVehicle::m_bDisableMouseSteering && !pad->ArePlayerControlsDisabled() &&
+		    (pad->GetMouseX() != 0.0f || pad->GetMouseY() != 0.0f))
+			camInput = true;
+		uint32 now = CTimer::GetTimeInMillisecondsPauseMode();
+		if (camInput)
+			lastFreeCamInputTime = now;
+		// keep the player's view for 1 s after the last input, like this camera's own hold
+		// (stepsLeftToChangeBetaByMouse = 50 time steps = 1 s) before the fixed logic takes it back
+		bool steering = now - lastFreeCamInputTime < 1000;
+		if (!steering && nextDirectionIsForward) {
+			if (!freeCamHandedToFixed && !ResetStatics) {
+				// Alpha is shared with the fixed camera but means the opposite there: this camera uses a negative pitch
+				// for "above the target", while WorkOutCamHeight raises Source by Sin(Alpha + AlphaOffset) * horizontal
+				// distance. Re-derive it from the current view so the fixed logic blends from here instead of jumping.
+				CVector dims = car->GetColModel()->boundingBox.max - car->GetColModel()->boundingBox.min;
+				CVector fixedTarget = CameraTarget;
+				fixedTarget.z += dims.z - 0.1f;
+				float horizontalDist = (Source - fixedTarget).Magnitude2D();
+				if (horizontalDist > 0.001f)
+					Alpha = Asin(Clamp((Source.z - fixedTarget.z) / horizontalDist, -1.0f, 1.0f)) - FixedCarCamAlphaOffset();
+				AlphaSpeed = 0.0f;
+				BetaSpeed = 0.0f;
+			}
+			Process_Cam_On_A_String(CameraTarget, TargetOrientation, 0.0f, 0.0f);
+			freeCamHandedToFixed = true;
+			return;
+		}
+		if (freeCamHandedToFixed && !ResetStatics)
+			resumeFromFixedCam = true;
+	}
+	freeCamHandedToFixed = false;
+	// VC style resting pose for cars: the fixed camera's angle and look-at point (planes and boats keep the SA pose)
+	const bool bVCRestPose = !CCamera::bFreeCamSAStyle && isCar;
+#endif
+
 	if (car->GetModelIndex() == MI_FIRETRUCK) {
 		camSetArrPos = 7;
 	} else if (car->GetModelIndex() == MI_RCBANDIT) {
@@ -4869,6 +4933,13 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 		}
 	}
 
+#ifdef FIX_BUGS
+	if (bVCRestPose) {
+		// this camera works with a real pitch angle along a 3D distance: tan(pitch) = Sin(AlphaOffset)
+		zoomModeAlphaOffset = Atan(Sin(FixedCarCamAlphaOffset()));
+	}
+#endif
+
 	CColModel* carCol = (CColModel*)car->GetColModel();
 	float colMaxZ = carCol->boundingBox.max.z;  // As opposed to LCS and SA, VC does this: carCol->boundingBox.max.z - carCol->boundingBox.min.z;
 	float approxCarLength = 2.0f * Abs(carCol->boundingBox.min.y); // SA taxi min.y = -2.95, max.z = 0.883502f
@@ -4878,6 +4949,13 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	// the two doesn't move the camera closer or further away
 	CVector carDimensions = carCol->boundingBox.max - carCol->boundingBox.min;
 	float newDistance = carDimensions.Magnitude2D() + 0.1f + TheCamera.CarZoomValueSmooth;
+	// only for cars: planes and boats keep the free camera's own distance
+	if (!isCar)
+		newDistance = TheCamera.CarZoomValueSmooth + CARCAM_SET[camSetArrPos][1] + approxCarLength;
+	// VC style: newDistance is the fixed camera's horizontal distance; this camera places Source along the 3D view
+	// direction, so lengthen it to keep the same horizontal distance and height at the resting angle
+	if (bVCRestPose)
+		newDistance /= Cos(zoomModeAlphaOffset);
 #else
 	float newDistance = TheCamera.CarZoomValueSmooth + CARCAM_SET[camSetArrPos][1] + approxCarLength;
 #endif
@@ -4886,6 +4964,13 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 
 	if (!isHeli || car->GetStatus() == STATUS_PLAYER_REMOTE) {
 		float radiusToStayOutside = colMaxZ * CARCAM_SET[camSetArrPos][0] - CARCAM_SET[camSetArrPos][2];
+#ifdef FIX_BUGS
+		if (bVCRestPose) {
+			// look at the same point as the fixed camera (Process_Cam_On_A_String)
+			TargetCoors.z += carDimensions.z - 0.1f;
+			radiusToStayOutside = 0.0f;
+		}
+#endif
 		if (radiusToStayOutside > 0.0f) {
 			TargetCoors.z += radiusToStayOutside;
 #ifndef FIX_BUGS
@@ -4915,6 +5000,12 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 		// GTA 3 has this in veh. camera
 		if (TheCamera.m_bIdleOn)
 			TheCamera.m_uiTimeWeEnteredIdle = CTimer::GetTimeInMilliseconds();
+#ifdef FIX_BUGS
+	} else if (!CCamera::bFreeCamSAStyle) {
+		// VC style: the fixed camera keeps DefaultFOV at any speed (Process_Cam_On_A_String). This SA-style speed FOV
+		// widened the view by up to 30 degrees when driving fast, making the free camera look much further away.
+		FOV = DefaultFOV;
+#endif
 	} else {
 		if (isCar || isBike) {
 			// 0.4f: CAR_FOV_START_SPEED
@@ -4938,6 +5029,27 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	if (!(pad->GetLookBehindForCar() || pad->GetLookBehindForPed() || pad->GetLookLeft() || pad->GetLookRight()))
 		if (DirectionWasLooking != LOOKING_FORWARD)
 			TheCamera.m_bCamDirectlyBehind = true;
+
+#ifdef FIX_BUGS
+	if (resumeFromFixedCam) {
+		// pick up free control from the view the fixed camera left
+		CVector currentFront = TargetCoors - Source;
+		currentFront.Normalise();
+		Alpha = Asin(Clamp(currentFront.z, -1.0f, 1.0f));
+		Beta = CGeneral::GetATanOfXY(-currentFront.x, -currentFront.y);
+		BetaSpeed = 0.0f;
+		AlphaSpeed = 0.0f;
+		Rotating = false;
+		m_bCollisionChecksOn = true;
+
+		Front.x = -(Cos(Beta) * Cos(Alpha));
+		Front.y = -(Sin(Beta) * Cos(Alpha));
+		Front.z = Sin(Alpha);
+		m_aTargetHistoryPosOne = TargetCoors - nextDistance * Front;
+		m_aTargetHistoryPosTwo = TargetCoors - newDistance * Front;
+		m_nCurrentHistoryPoints = 0;
+	}
+#endif
 
 	// Called when we just entered the car, just started to look behind or returned back from looking left, right or behind
 	if (ResetStatics || TheCamera.m_bCamDirectlyBehind || TheCamera.m_bCamDirectlyInFront) {
