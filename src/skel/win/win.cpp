@@ -2808,6 +2808,55 @@ HRESULT CapturePad(RwInt32 padID)
 // Any device with this VID is accepted; they all share the same DirectInput HID layout.
 #define SONY_VENDOR_ID 0x054C
 
+// L2/R2 analog axis ranges per DirectInput slot, [slot][0] = Rx (L2), [slot][1] = Ry (R2).
+// min == max means the range is unknown: the analog value is treated as 0, the digital L2/R2 button still works.
+static LONG sonyTriggerMin[MAX_JOYSTICKS][2];
+static LONG sonyTriggerMax[MAX_JOYSTICKS][2];
+
+// Called once per slot from _InputInitialiseJoys, after the VID is known and before the device is acquired.
+static void _InputSetupSonyPad(LPDIRECTINPUTDEVICE8 lpDevice, int joyID)
+{
+	sonyTriggerMin[joyID][0] = sonyTriggerMax[joyID][0] = 0;
+	sonyTriggerMin[joyID][1] = sonyTriggerMax[joyID][1] = 0;
+
+	if ( lpDevice == nil || AllValidWinJoys.m_aJoys[joyID].m_nVendorID != SONY_VENDOR_ID )
+		return;
+
+	// SetProperty(DIPROP_RANGE) fails with DIERR_ACQUIRED on an acquired device; harmless if not acquired
+	lpDevice->Unacquire();
+
+	const DWORD offsets[2] = { DIJOFS_RX, DIJOFS_RY };
+	for ( int32 i = 0; i < 2; i++ )
+	{
+		DIPROPRANGE range;
+		range.diph.dwSize = sizeof(DIPROPRANGE);
+		range.diph.dwHeaderSize = sizeof(DIPROPHEADER);
+		range.diph.dwHow = DIPH_BYOFFSET;
+		range.diph.dwObj = offsets[i];
+		range.lMin = 0;
+		range.lMax = 255;
+		lpDevice->SetProperty(DIPROP_RANGE, (LPCDIPROPHEADER)&range);
+
+		// read back so we normalise correctly whether the set took effect or the driver kept its default (e.g. 0..65535)
+		if ( SUCCEEDED(lpDevice->GetProperty(DIPROP_RANGE, &range.diph)) && range.lMax > range.lMin )
+		{
+			sonyTriggerMin[joyID][i] = range.lMin;
+			sonyTriggerMax[joyID][i] = range.lMax;
+		}
+	}
+}
+
+// Maps a trigger axis value to 0..255 using the cached range; 0 if the range is unknown.
+static int32 _SonyTriggerValue(LONG v, int32 slot, int32 axis)
+{
+	LONG lo = sonyTriggerMin[slot][axis];
+	LONG hi = sonyTriggerMax[slot][axis];
+	if ( hi <= lo )
+		return 0;
+	float f = (float)(((double)v - lo) * 255.0 / ((double)hi - lo));
+	return (int32)Clamp(f, 0.0f, 255.0f);
+}
+
 // Reads the n-th Sony DirectInput pad into state with a fixed layout, like AffectFromXinput does for XInput pads.
 // Returns false if there is no such pad or DirectInput fails (focus lost, unplugged); the next frame retries.
 bool PsGetSonyPadState(RwInt32 n, CControllerState *state)
@@ -2851,6 +2900,41 @@ bool PsGetSonyPadState(RwInt32 n, CControllerState *state)
 	state->Cross = (js.rgbButtons[1] & 0x80) ? 255 : 0;
 	state->Circle = (js.rgbButtons[2] & 0x80) ? 255 : 0;
 	state->Triangle = (js.rgbButtons[3] & 0x80) ? 255 : 0;
+	state->LeftShoulder1 = (js.rgbButtons[4] & 0x80) ? 255 : 0;
+	state->RightShoulder1 = (js.rgbButtons[5] & 0x80) ? 255 : 0;
+
+	// analog L2/R2 (0..255 like XInput's bLeftTrigger/bRightTrigger), digital L2/R2 as a fallback
+	int32 digitalL2 = (js.rgbButtons[6] & 0x80) ? 255 : 0;
+	int32 digitalR2 = (js.rgbButtons[7] & 0x80) ? 255 : 0;
+	int32 analogL2 = _SonyTriggerValue(js.lRx, slot, 0);
+	int32 analogR2 = _SonyTriggerValue(js.lRy, slot, 1);
+	state->LeftShoulder2 = Max(analogL2, digitalL2);
+	state->RightShoulder2 = Max(analogR2, digitalR2);
+
+	state->Select = (js.rgbButtons[8] & 0x80) ? 255 : 0; // Share / Create
+#ifdef REGISTER_START_BUTTON
+	state->Start = (js.rgbButtons[9] & 0x80) ? 255 : 0; // Options
+#endif
+	state->LeftShock = (js.rgbButtons[10] & 0x80) ? 255 : 0;
+	state->RightShock = (js.rgbButtons[11] & 0x80) ? 255 : 0;
+	// 12 PS, 13 touchpad click, 14 mic (DualSense) have no XInput equivalent and stay unmapped
+
+	// D-pad from the hat (hundredths of a degree, 0 = up, clockwise); unlike CapturePad it does not drive the left stick
+	DWORD pov = js.rgdwPOV[0];
+	if ( LOWORD(pov) == 0xFFFF )
+	{
+		state->DPadUp = 0;
+		state->DPadRight = 0;
+		state->DPadDown = 0;
+		state->DPadLeft = 0;
+	}
+	else
+	{
+		state->DPadUp = (pov >= 31500 || pov <= 4500) ? 255 : 0;
+		state->DPadRight = (pov >= 4500 && pov <= 13500) ? 255 : 0;
+		state->DPadDown = (pov >= 13500 && pov <= 22500) ? 255 : 0;
+		state->DPadLeft = (pov >= 22500 && pov <= 31500) ? 255 : 0;
+	}
 
 	// X/Y ranges were set to DEVICE_AXIS_MIN..MAX by _InputAddJoyStick; DirectInput Y is down-positive,
 	// which already matches the XInput path's -ly (up = negative LeftStickY)
@@ -2860,6 +2944,18 @@ bool PsGetSonyPadState(RwInt32 n, CControllerState *state)
 	{
 		state->LeftStickX = (int32)(lx * 128.0f);
 		state->LeftStickY = (int32)(ly * 128.0f);
+	}
+
+	// right stick on Z/Rz, which only have the DEVICE_AXIS_MIN..MAX range if _InputAddJoyStick found them
+	if ( AllValidWinJoys.m_aJoys[slot].m_bHasAxisZ && AllValidWinJoys.m_aJoys[slot].m_bHasAxisR )
+	{
+		float rx = Clamp((float)js.lZ / (float)((DEVICE_AXIS_MAX - DEVICE_AXIS_MIN) / 2), -1.0f, 1.0f);
+		float ry = Clamp((float)js.lRz / (float)((DEVICE_AXIS_MAX - DEVICE_AXIS_MIN) / 2), -1.0f, 1.0f);
+		if ( Abs(rx) > 0.3f || Abs(ry) > 0.3f )
+		{
+			state->RightStickX = (int32)(rx * 128.0f);
+			state->RightStickY = (int32)(ry * 128.0f);
+		}
 	}
 
 	return true;
@@ -2890,6 +2986,9 @@ void _InputInitialiseJoys()
 		AllValidWinJoys.m_aJoys[0].m_nVendorID = LOWORD(prop.dwData);
 		AllValidWinJoys.m_aJoys[0].m_nProductID = HIWORD(prop.dwData);
 		AllValidWinJoys.m_aJoys[0].m_bInitialised = true;
+#ifdef DINPUT_SONY_FALLBACK
+		_InputSetupSonyPad(PSGLOBAL(joy1), 0);
+#endif
 		
 		ControlsManager.InitDefaultControlConfigJoyPad(devCaps.dwButtons);
 	}
@@ -2900,6 +2999,9 @@ void _InputInitialiseJoys()
 		AllValidWinJoys.m_aJoys[1].m_nVendorID = LOWORD(prop.dwData);
 		AllValidWinJoys.m_aJoys[1].m_nProductID = HIWORD(prop.dwData);
 		AllValidWinJoys.m_aJoys[1].m_bInitialised = true;
+#ifdef DINPUT_SONY_FALLBACK
+		_InputSetupSonyPad(PSGLOBAL(joy2), 1);
+#endif
 	}
 }
 
