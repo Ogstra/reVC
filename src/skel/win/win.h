@@ -88,4 +88,9 @@ void CloseClip(void);
 }
 #endif                          /* __cplusplus */
 
+#ifdef DINPUT_SONY_FALLBACK
+class CControllerState;
+bool PsGetSonyPadState(RwInt32 n, CControllerState *state);
+#endif
+
 #endif /* (!defined(_PLATFORM_WIN_H)) */

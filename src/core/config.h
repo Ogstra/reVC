@@ -341,6 +341,9 @@ enum Config {
 // Pad
 #if !defined(RW_GL3) && defined(_WIN32)
 #define XINPUT
+#if defined RW_D3D9 || defined RWLIBS
+#define DINPUT_SONY_FALLBACK // read DualSense/DS4 through DirectInput when no XInput pad is in that slot
+#endif
 #endif
 #if defined XINPUT || (defined RW_GL3 && !defined LIBRW_SDL2 && !defined GTA_HANDHELD)
 #define DETECT_JOYSTICK_MENU // Then we'll expect user to enter Controller->Detect joysticks if his joystick isn't detected at the start.
