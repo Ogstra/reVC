@@ -4942,7 +4942,8 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	// Rest at the fixed camera's angle (WorkOutCamHeight): it raises the camera by Sin(AlphaOffset) times the
 	// horizontal distance, using VC's per-vehicle-type tables. The LCS tables above sat ~3x steeper.
 	float fixedCamAlphaOffset = 0.0f;
-	if (!CCamera::bFreeCamSAStyle && !(isHeli && car->GetStatus() == STATUS_PLAYER_REMOTE)) {
+	const bool bVCRestPose = !CCamera::bFreeCamSAStyle && (isCar || isBike);	// helis, planes and boats keep the SA pose (it looks over a heli's tail)
+	if (bVCRestPose) {
 		int fixedCamIndex = 0;
 		TheCamera.GetArrPosForVehicleType(car->GetVehicleAppearance(), fixedCamIndex);
 		if (TheCamera.CarZoomIndicator == CAM_ZOOM_1)
@@ -4972,6 +4973,10 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 	if (isBike)
 		baseDist *= 1.45f;
 	float newDistance = baseDist + 0.1f + TheCamera.CarZoomValueSmooth;
+	// Only for cars and bikes: helis (long tail booms), planes and boats keep the free camera's own distance, the
+	// box diagonal put the camera on top of a heli's tail at close zoom
+	if (!isCar && !isBike)
+		newDistance = TheCamera.CarZoomValueSmooth + CARCAM_SET[camSetArrPos][1] + approxCarLength;
 #else
 	float newDistance = TheCamera.CarZoomValueSmooth + CARCAM_SET[camSetArrPos][1] + approxCarLength;
 #endif
@@ -4987,7 +4992,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 #ifdef FIX_BUGS
 	// newDistance is the fixed camera's horizontal distance; this camera places Source along the 3D view direction,
 	// so lengthen it to keep the same horizontal distance and height at the resting angle
-	if (!CCamera::bFreeCamSAStyle)
+	if (bVCRestPose)
 		newDistance /= Cos(zoomModeAlphaOffset);
 #endif
 
@@ -4995,7 +5000,7 @@ CCam::Process_FollowCar_SA(const CVector& CameraTarget, float TargetOrientation,
 
 	if (!isHeli || car->GetStatus() == STATUS_PLAYER_REMOTE) {
 #ifdef FIX_BUGS
-		if (!CCamera::bFreeCamSAStyle) {
+		if (bVCRestPose) {
 			// look at the same point as the fixed camera (Process_Cam_On_A_String)
 			TargetCoors.z += 0.8f * carDimensions.z;
 		} else {
