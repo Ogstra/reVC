@@ -500,6 +500,12 @@ bool LoadINISettings()
 	ReadIniIfExists("Display", "Brightness", &FrontEndMenuManager.m_PrefsBrightness);
 	ReadIniIfExists("Display", "DrawDistance", &FrontEndMenuManager.m_PrefsLOD);
 	ReadIniIfExists("Display", "Subtitles", &FrontEndMenuManager.m_PrefsShowSubtitles);
+#ifdef GAMEPAD_MENU
+	// was saved by the generic option code before the DualSense entry made the option dynamic
+	ReadIniIfExists("Controller", "Type", &FrontEndMenuManager.m_PrefsControllerType);
+	if (FrontEndMenuManager.m_PrefsControllerType < 0 || FrontEndMenuManager.m_PrefsControllerType > CMenuManager::CONTROLLER_DUALSENSE)
+		FrontEndMenuManager.m_PrefsControllerType = CMenuManager::CONTROLLER_XBOXONE;
+#endif
 #ifdef FREE_CAM
 	ReadIniIfExists("Display", "FreeCam", &CCamera::bFreeCam);
 	ReadIniIfExists("Display", "FreeCamStyleSA", &CCamera::bFreeCamSAStyle);
@@ -611,6 +617,9 @@ void SaveINISettings()
 	StoreIni("Display", "Brightness", FrontEndMenuManager.m_PrefsBrightness);
 	StoreIni("Display", "DrawDistance", FrontEndMenuManager.m_PrefsLOD);
 	StoreIni("Display", "Subtitles", FrontEndMenuManager.m_PrefsShowSubtitles);
+#ifdef GAMEPAD_MENU
+	StoreIni("Controller", "Type", (int32)FrontEndMenuManager.m_PrefsControllerType);
+#endif
 #ifdef FREE_CAM
 	StoreIni("Display", "FreeCam", (uint8)CCamera::bFreeCam);
 	StoreIni("Display", "FreeCamStyleSA", (uint8)CCamera::bFreeCamSAStyle);

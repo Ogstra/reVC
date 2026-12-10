@@ -761,6 +761,7 @@ public:
 		CONTROLLER_XBOX360,
 		CONTROLLER_XBOXONE,
 		CONTROLLER_NINTENDO_SWITCH,
+		CONTROLLER_DUALSENSE,		// appended so existing Controller.Type values in the ini keep their meaning
 	};
 
 	static int8 m_PrefsControllerType;
@@ -827,6 +828,7 @@ public:
 	void ProcessList(bool &goBack, bool &optionSelected);
 #ifdef GAMEPAD_MENU
 	void LoadController(int8 type);
+	void ApplyDetectedControllerType(int8 type);
 #endif
 };
 

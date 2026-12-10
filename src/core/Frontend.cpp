@@ -3679,6 +3679,7 @@ const char* controllerTypesPaths[] = {
 	"MODELS/FRONTEND_X360.TXD",
 	"MODELS/FRONTEND_XONE.TXD",
 	"MODELS/FRONTEND_NSW.TXD",
+	"MODELS/FRONTEND_DS5.TXD",	// optional: falls back to the DualShock 4 picture
 };
 
 void
@@ -3689,6 +3690,7 @@ CMenuManager::LoadController(int8 type)
 	case CONTROLLER_DUALSHOCK2:
 	case CONTROLLER_DUALSHOCK3:
 	case CONTROLLER_DUALSHOCK4:
+	case CONTROLLER_DUALSENSE:
 		CFont::LoadButtons("MODELS/PS3BTNS.TXD");
 		break;
 	case CONTROLLER_NINTENDO_SWITCH:
@@ -3715,6 +3717,14 @@ CMenuManager::LoadController(int8 type)
 			CFileMgr::CloseFile(file);
 			bTxdMissing = false;
 		}
+	if (bTxdMissing && type == CONTROLLER_DUALSENSE) {
+		// no DualSense picture installed: show the DualShock 4 one, same buttons and layout
+		type = CONTROLLER_DUALSHOCK4;
+		if (int file = CFileMgr::OpenFile(controllerTypesPaths[type])) {
+			CFileMgr::CloseFile(file);
+			bTxdMissing = false;
+		}
+	}
 
 	int txdSlot = -1;
 
@@ -3737,6 +3747,27 @@ CMenuManager::LoadController(int8 type)
 		m_aFrontEndSprites[i].SetTexture(FrontendFilenames[i][0], FrontendFilenames[i][1]);
 		m_aFrontEndSprites[i].SetAddressing(rwTEXTUREADDRESSBORDER);
 	}
+}
+
+// A PlayStation pad was detected (read over HID): show PlayStation buttons unless the player already picked a
+// PlayStation style, in which case their choice is kept.
+void
+CMenuManager::ApplyDetectedControllerType(int8 type)
+{
+	switch (m_PrefsControllerType)
+	{
+	case CONTROLLER_DUALSHOCK2:
+	case CONTROLLER_DUALSHOCK3:
+	case CONTROLLER_DUALSHOCK4:
+	case CONTROLLER_DUALSENSE:
+		return;
+	}
+	m_PrefsControllerType = type;
+	if (m_bMenuActive)
+		LoadController(type);
+	else
+		CFont::LoadButtons("MODELS/PS3BTNS.TXD");	// the menu picture is loaded with the menu
+	SaveSettings();
 }
 #endif // GAMEPAD_MENU
 
@@ -5887,6 +5918,7 @@ CMenuManager::PrintController(void)
 	switch (m_PrefsControllerType)
 	{
 	case CONTROLLER_DUALSHOCK4:
+	case CONTROLLER_DUALSENSE:	// uses the DualShock 4 picture unless FRONTEND_DS5.TXD exists
 		TEXT_L1_Y += 7.0f;
 		TEXT_L1_Y_VEH = TEXT_L1_Y;
 		TEXT_R1_Y += 7.0f;
