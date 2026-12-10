@@ -100,12 +100,6 @@
 	#define INVERT_PAD_SELECTOR
 #endif
 
-#ifdef FIX_BUGS
-	#define TRIGGER_DRIVING_TOGGLE MENUACTION_CFO_SELECT, "!TRGDRV", { new CCFOSelect((int8*)&CPad::bTriggerDriving, "Controller", "TriggerDriving", off_on, 2, false) },
-#else
-	#define TRIGGER_DRIVING_TOGGLE
-#endif
-
 #ifdef GAMEPAD_MENU
 	// dynamic: the DualSense entry has no text in the GXT files
 	#define SELECT_CONTROLLER_TYPE  MENUACTION_CFO_DYNAMIC, "FEC_TYP", { new CCFODynamic(nil, nil, nil, ControllerTypeDraw, ControllerTypeButtonPress) },
@@ -559,7 +553,6 @@ CMenuScreenCustom aScreens[MENUPAGES] = {
 		INVERT_PAD_SELECTOR
 		MENUACTION_CTRLVIBRATION,	"FEC_VIB", { nil, SAVESLOT_NONE, MENUPAGE_CONTROLLER_SETTINGS },
 		SELECT_CONTROLLER_TYPE
-		TRIGGER_DRIVING_TOGGLE
 		MENUACTION_CHANGEMENU,		"FEDS_TB", { nil, SAVESLOT_NONE, MENUPAGE_NONE },
 	},
 
