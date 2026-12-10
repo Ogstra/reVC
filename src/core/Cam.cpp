@@ -1372,6 +1372,25 @@ CCam::Process_FollowPedWithMouse(const CVector &CameraTarget, float TargetOrient
 	TargetCoors = CameraTarget;
 	TargetCoors.z += fTranslateCamUp;
 
+#ifdef FIX_BUGS
+	// Beta is shared with the pad cameras but points the other way there (camera -> target instead of
+	// target -> camera), so taking over from them (e.g. moving the mouse after using the stick) flipped the view 180
+	// degrees. When this camera wasn't running on the previous frame, re-derive Alpha/Beta from where the camera is.
+	{
+		static uint32 lastMouseCamFrame = 0;
+		uint32 frame = CTimer::GetFrameCounter();
+		if(lastMouseCamFrame + 1 != frame && lastMouseCamFrame != frame){
+			CVector ToCam = Source - TargetCoors;
+			float len = ToCam.Magnitude();
+			if(len > 0.01f){
+				Beta = CGeneral::GetATanOfXY(ToCam.x, ToCam.y);
+				Alpha = Asin(Clamp(-ToCam.z / len, -1.0f, 1.0f));
+			}
+		}
+		lastMouseCamFrame = frame;
+	}
+#endif
+
 	float AlphaOffset, BetaOffset;
 	if(CPad::GetPad(0)->IsPlayerControlsDisabledBy(PLAYERCONTROL_PLAYERINFO)){
 		CVector ToCam = Source - TargetCoors;
