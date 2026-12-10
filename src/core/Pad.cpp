@@ -72,6 +72,17 @@ CMouseControllerState CPad::PCTempMouseControllerState;
 
 #ifdef DETECT_PAD_INPUT_SWITCH
 bool CPad::IsAffectedByController = false;
+#ifdef FIX_BUGS
+bool CPad::bTriggerDriving = true;
+
+// Trigger driving only replaces setups 1 and 2's Cross/Square driving (setup 3 also fires with Cross, setup 4 drives
+// with the right stick), only for a pad (keyboard bindings are unchanged) and only in a vehicle, where the freed
+// Cross/Square take over looking left/right.
+bool CPad::TriggerDrivingActive(void)
+{
+	return bTriggerDriving && IsAffectedByController && (Mode == 0 || Mode == 1) && FindPlayerVehicle() != nil;
+}
+#endif
 #endif
 
 _TODO("gbFastTime");
@@ -1785,6 +1796,11 @@ bool CPad::GetLookLeft(void)
 	if ( ArePlayerControlsDisabled() )
 		return false;
 
+#ifdef FIX_BUGS
+	if ( TriggerDrivingActive() )
+		return !!(NewState.Square && !NewState.Cross);
+#endif
+
 	return !!(NewState.LeftShoulder2 && !NewState.RightShoulder2);
 }
 
@@ -1792,6 +1808,11 @@ bool CPad::GetLookRight(void)
 {
 	if ( ArePlayerControlsDisabled() )
 		return false;
+
+#ifdef FIX_BUGS
+	if ( TriggerDrivingActive() )
+		return !!(NewState.Cross && !NewState.Square);
+#endif
 
 	return !!(NewState.RightShoulder2 && !NewState.LeftShoulder2);
 }
@@ -1801,6 +1822,11 @@ bool CPad::GetLookBehindForCar(void)
 {
 	if ( ArePlayerControlsDisabled() )
 		return false;
+
+#ifdef FIX_BUGS
+	if ( TriggerDrivingActive() )
+		return !!(NewState.Cross && NewState.Square);
+#endif
 
 	return !!(NewState.RightShoulder2 && NewState.LeftShoulder2);
 }
@@ -1984,6 +2010,11 @@ int16 CPad::GetBrake(void)
 	if ( ArePlayerControlsDisabled() )
 		return 0;
 
+#ifdef FIX_BUGS
+	if ( TriggerDrivingActive() )
+		return NewState.LeftShoulder2;
+#endif
+
 	switch (CURMODE)
 	{
 		case 0:
@@ -2141,6 +2172,11 @@ int16 CPad::GetAccelerate(void)
 {
 	if ( ArePlayerControlsDisabled() )
 		return 0;
+
+#ifdef FIX_BUGS
+	if ( TriggerDrivingActive() )
+		return NewState.RightShoulder2;
+#endif
 
 	switch (CURMODE)
 	{

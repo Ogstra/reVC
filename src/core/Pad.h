@@ -162,6 +162,10 @@ public:
 
 #ifdef DETECT_PAD_INPUT_SWITCH
 	static bool IsAffectedByController;
+#ifdef FIX_BUGS
+	static bool bTriggerDriving;	// controller setups 1 and 2: R2/L2 accelerate/brake in vehicles, look left/right on Square/Cross
+	bool TriggerDrivingActive(void);
+#endif
 #endif
 	CPad() { }
 	~CPad() { }
