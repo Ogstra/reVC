@@ -102,7 +102,8 @@
 #endif
 
 #ifdef GAMEPAD_MENU
-	#define SELECT_CONTROLLER_TYPE  MENUACTION_CFO_SELECT, "FEC_TYP", { new CCFOSelect((int8*)&FrontEndMenuManager.m_PrefsControllerType, "Controller", "Type", controllerTypes, ARRAY_SIZE(controllerTypes), false, ControllerTypeAfterChange) }, 0, 0, MENUALIGN_LEFT,
+	// dynamic: the DualSense entry has no text in the GXT files
+	#define SELECT_CONTROLLER_TYPE  MENUACTION_CFO_DYNAMIC, "FEC_TYP", { new CCFODynamic(nil, nil, nil, ControllerTypeDraw, ControllerTypeButtonPress) }, 0, 0, MENUALIGN_LEFT,
 #else
 	#define SELECT_CONTROLLER_TYPE
 #endif
@@ -446,6 +447,17 @@ wchar* DetectJoystickDraw(bool* disabled, bool userHovering) {
 		}
 	}
 	sprintf(gSelectedJoystickName, "%d", CPad::XInputJoy1); // fake, on xinput we only store gamepad ids(thanks MS) so this is a temp variable to be used below
+#ifdef SONY_HID_PADS
+	// no XInput pad in that slot: the game falls back to a PlayStation pad read over HID, show that one
+	if (CPad::XInputJoy1 != -1) {
+		XINPUT_STATE sonyCheck;
+		if (XInputGetState(CPad::XInputJoy1, &sonyCheck) != ERROR_SUCCESS) {
+			const char *sonyName = PsGetSonyPadName(0);
+			if (sonyName)
+				strcpy(gSelectedJoystickName, sonyName);
+		}
+	}
+#endif
 	if (CPad::XInputJoy1 == -1)
 #endif
 		AsciiToUnicode("Not found", selectedJoystickUnicode);
@@ -473,6 +485,30 @@ const char* controllerTypes[] = { "FEC_DS2", "FEC_DS3", "FEC_DS4", "FEC_360", "F
 void ControllerTypeAfterChange(int8 before, int8 after)
 {
 	FrontEndMenuManager.LoadController(after);
+}
+
+wchar *ControllerTypeDraw(bool *disabled, bool userHovering)
+{
+	(void)userHovering;
+	*disabled = false;
+	int8 type = FrontEndMenuManager.m_PrefsControllerType;
+	if (type >= 0 && type < (int8)ARRAY_SIZE(controllerTypes))
+		return TheText.Get(controllerTypes[type]);
+	static wchar text[16];
+	AsciiToUnicode("DUALSENSE", text);
+	return text;
+}
+
+void ControllerTypeButtonPress(int8 action)
+{
+	if (action != FEOPTION_ACTION_LEFT && action != FEOPTION_ACTION_RIGHT && action != FEOPTION_ACTION_SELECT)
+		return;
+	const int8 numTypes = CMenuManager::CONTROLLER_DUALSENSE + 1;
+	int8 before = FrontEndMenuManager.m_PrefsControllerType;
+	int8 after = (before + (action == FEOPTION_ACTION_LEFT ? numTypes - 1 : 1)) % numTypes;
+	FrontEndMenuManager.m_PrefsControllerType = after;
+	ControllerTypeAfterChange(before, after);
+	FrontEndMenuManager.SaveSettings();
 }
 #endif
 

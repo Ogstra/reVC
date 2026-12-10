@@ -342,7 +342,7 @@ enum Config {
 #if !defined(RW_GL3) && defined(_WIN32)
 #define XINPUT
 #if defined RW_D3D9 || defined RWLIBS
-#define DINPUT_SONY_FALLBACK // read DualSense/DS4 through DirectInput when no XInput pad is in that slot
+#define SONY_HID_PADS // read PlayStation pads (DS4, DualSense) straight from HID when no XInput pad is in that slot
 #endif
 #endif
 #if defined XINPUT || (defined RW_GL3 && !defined LIBRW_SDL2 && !defined GTA_HANDHELD)

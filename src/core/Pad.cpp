@@ -1589,8 +1589,8 @@ int CPad::XInputJoy1 = 0;
 int CPad::XInputJoy2 = 1;
 void CPad::AffectFromXinput(uint32 pad)
 {
-#ifdef DINPUT_SONY_FALLBACK
-	// logical pad before the XInputJoy1/2 remap: logical 0 uses the first Sony DirectInput pad, logical 1 the second.
+#ifdef SONY_HID_PADS
+	// logical pad before the XInputJoy1/2 remap: logical 0 uses the first PlayStation HID pad, logical 1 the second.
 	// m_bMapPadOneToPadTwo is honoured because UpdatePads already passes the swapped logical index.
 	uint32 sonyPad = pad;
 #endif
@@ -1654,9 +1654,19 @@ void CPad::AffectFromXinput(uint32 pad)
 
 		XInputSetState(pad, &VibrationState);
 	}
-#ifdef DINPUT_SONY_FALLBACK
-	else
-		PsGetSonyPadState(sonyPad, &PCTempJoyState);
+#ifdef SONY_HID_PADS
+	else if (PsGetSonyPadState(sonyPad, &PCTempJoyState)) {
+#ifdef GAMEPAD_MENU
+		// first time a PlayStation pad drives the player this session: switch to PlayStation buttons
+		static bool bControllerTypeApplied = false;
+		if (sonyPad == 0 && !bControllerTypeApplied) {
+			bControllerTypeApplied = true;
+			const char *name = PsGetSonyPadName(0);
+			FrontEndMenuManager.ApplyDetectedControllerType(name && strcmp(name, "DualSense") == 0 ?
+				CMenuManager::CONTROLLER_DUALSENSE : CMenuManager::CONTROLLER_DUALSHOCK4);
+		}
+#endif
+	}
 #endif
 }
 #endif
@@ -1692,6 +1702,20 @@ void CPad::UpdatePads(void)
 	}
 	if (IsAffectedByController && (GetPad(0)->PCTempKeyState.CheckForInput() || GetPad(0)->PCTempMouseState.CheckForInput()))
 		IsAffectedByController = false;
+#ifdef FIX_BUGS
+	// With the Standard (mouse) control method the on-foot camera and aiming stayed in mouse mode while a pad was being
+	// used, so the pad's target lock (R1) and camera centering (L1) did nothing. Use the Classic (pad) behaviour while
+	// only the pad is in use. The mouse wins while it's being used (and for 2 s after), so moving with the stick while
+	// aiming with the mouse keeps working without flipping between the two modes.
+	if (FrontEndMenuManager.m_ControlMethod == CONTROL_STANDARD) {
+		static uint32 lastMouseUseTime = 0;
+		uint32 now = CTimer::GetTimeInMillisecondsPauseMode();
+		if (GetPad(0)->PCTempMouseState.CheckForInput() || GetPad(0)->GetMouseX() != 0.0f || GetPad(0)->GetMouseY() != 0.0f)
+			lastMouseUseTime = now;
+		bool mouseInUse = lastMouseUseTime != 0 && now - lastMouseUseTime < 2000;
+		CCamera::m_bUseMouse3rdPerson = mouseInUse || !IsAffectedByController;
+	}
+#endif
 #endif
 
 	if ( CReplay::IsPlayingBackFromFile() && !FrontEndMenuManager.m_bMenuActive )
