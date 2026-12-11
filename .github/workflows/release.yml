@@ -202,6 +202,12 @@ jobs:
           (the one containing the models and data folders), then open ${GAME}.app,
           or run ./${GAME} from Terminal in that folder.
 
+          WARNING: this package has its own models and data folders. Don't drag them into
+          the game folder with Finder and pick "Replace": Finder replaces whole folders and
+          deletes the game's original files (models/gta3.img, data/default.dat, ...).
+          Merge the folders instead, for example from Terminal:
+            ditto /path/to/this/folder /path/to/the/game/folder
+
           The game isn't notarized by Apple. Before the first start, run this in Terminal
           from the game folder, otherwise macOS blocks it or starts it from a temporary copy
           that can't find the game data:
