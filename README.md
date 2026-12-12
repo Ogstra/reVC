@@ -1,6 +1,7 @@
-<img src="https://github.com/GTAmodding/re3/blob/miami/res/images/logo_1024.png?raw=true" alt="reVC logo" width="200">
+[![Latest release](https://img.shields.io/github/v/release/Ogstra/proxor?include_prereleases&label=release)](https://github.com/Ogstra/proxor/releases)
+[![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
 
-<a href="https://discord.gg/RFNbjsUMGg"><img src="https://img.shields.io/badge/discord-join-7289DA.svg?logo=discord&longCache=true&style=flat" /></a>
+<img src="https://upload.wikimedia.org/wikipedia/commons/1/14/ReVC-logo.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original?raw=true" alt="reVC logo" width="200">
 
 ## About this fork
 
