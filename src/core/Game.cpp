@@ -282,6 +282,12 @@ CGame::InitialiseRenderWare(void)
 
 void CGame::ShutdownRenderWare(void)
 {
+#if defined FIX_BUGS && defined EXTENDED_COLOURFILTER
+	// The post effects' shaders and buffers kept the old D3D9 device alive: in fullscreen it then still owned the screen
+	// and the new device (antialiasing or resolution change) failed with D3DERR_DEVICELOST. CPostFX::Render opens them
+	// again when needed.
+	CMBlur::MotionBlurClose();
+#endif
 #ifdef SCREEN_DROPLETS
 	ScreenDroplets::Shutdown();
 #endif
