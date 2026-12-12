@@ -4513,6 +4513,11 @@ CMenuManager::UserInput(void)
 				m_bShowMouse = false;
 				goBack = true;
 			}
+#ifdef FIX_BUGS
+			// the pad's back button on the pause menu resumes the game, like Escape does (handled in SwitchMenuOnAndOff)
+			else if (m_nCurrScreen == MENUPAGE_PAUSE_MENU && !m_bGameNotLoaded && CPad::GetPad(0)->GetBackJustDown())
+				m_bShutDownFrontEndRequested = true;
+#endif
 		}
 
 		if (((goDown) || (goUp)) || (optionSelected)) {
