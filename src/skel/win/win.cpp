@@ -1760,6 +1760,14 @@ RwBool _psSetVideoMode(RwInt32 subSystem, RwInt32 videoMode)
 {
 	RwInitialised = FALSE;
 	
+#if defined(FIX_BUGS) && defined(LIBRW) && defined(RW_D3D9)
+	// The query of the last frame belongs to the old device and kept it alive: in fullscreen it still owned the screen
+	// and creating the new device (antialiasing or resolution change) failed with D3DERR_DEVICELOST.
+	if (pFrameEndQuery) {
+		pFrameEndQuery->Release();
+		pFrameEndQuery = nil;
+	}
+#endif
 	RsEventHandler(rsRWTERMINATE, nil);
 	
 	GcurSel = subSystem;
