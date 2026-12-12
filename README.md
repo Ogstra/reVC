@@ -1,4 +1,4 @@
-[![Latest release](https://img.shields.io/github/v/release/Ogstra/reVC?include_prereleases&label=release)](https://github.com/Ogstra/reVC/releases)
+[![Latest release](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fapi.github.com%2Frepos%2FOgstra%2FreVC%2Freleases%2Flatest&search=%22tag_name%22%3A%20%3F%22%28v%5B0-9.%5D%2B%29&replace=%241&label=release&color=blue)](https://github.com/Ogstra/reVC/releases)
 [![Downloads](https://img.shields.io/github/downloads/Ogstra/reVC/total?label=downloads)](https://github.com/Ogstra/reVC/releases)
 
 <img src="https://upload.wikimedia.org/wikipedia/commons/1/14/ReVC-logo.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original?raw=true" alt="reVC logo" width="200">
