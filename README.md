@@ -1,5 +1,5 @@
-[![Latest release](https://img.shields.io/github/v/release/Ogstra/proxor?include_prereleases&label=release)](https://github.com/Ogstra/proxor/releases)
-[![Downloads](https://img.shields.io/github/downloads/Ogstra/proxor/total?label=downloads)](https://github.com/Ogstra/proxor/releases)
+[![Latest release](https://img.shields.io/github/v/release/Ogstra/reVC?include_prereleases&label=release)](https://github.com/Ogstra/reVC/releases)
+[![Downloads](https://img.shields.io/github/downloads/Ogstra/reVC/total?label=downloads)](https://github.com/Ogstra/reVC/releases)
 
 <img src="https://upload.wikimedia.org/wikipedia/commons/1/14/ReVC-logo.png?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original?raw=true" alt="reVC logo" width="200">
 
