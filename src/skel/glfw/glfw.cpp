@@ -740,6 +740,39 @@ UINT GetBestRefreshRate(UINT width, UINT height, UINT depth)
 /*
  *****************************************************************************
  */
+#if defined MULTISAMPLING && defined FIX_BUGS
+// The menu offers up to GL_MAX_SAMPLES, which is the limit for render targets: many drivers (macOS, Mesa, Intel) have no
+// window pixel format with that many samples, so glfwCreateWindow fails. Try a small hidden window with the same
+// context versions librw asks for.
+static bool
+CanCreateMultiSampledWindow(int samples)
+{
+	static const struct { int api, major, minor; } contexts[] = {
+		{ GLFW_OPENGL_API, 3, 3 },
+		{ GLFW_OPENGL_API, 2, 1 },
+		{ GLFW_OPENGL_ES_API, 3, 1 },
+		{ GLFW_OPENGL_ES_API, 2, 0 },
+	};
+	bool ok = false;
+	for (int i = 0; i < ARRAY_SIZE(contexts) && !ok; i++) {
+		glfwDefaultWindowHints();
+		glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
+		glfwWindowHint(GLFW_SAMPLES, samples);
+		glfwWindowHint(GLFW_CLIENT_API, contexts[i].api);
+		glfwWindowHint(GLFW_CONTEXT_VERSION_MAJOR, contexts[i].major);
+		glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, contexts[i].minor);
+		GLFWwindow *window = glfwCreateWindow(64, 64, "", nil, nil);
+		if (window) {
+			glfwDestroyWindow(window);
+			ok = true;
+		}
+	}
+	// librw only sets the hints it needs, don't leave it a hidden window
+	glfwDefaultWindowHints();
+	return ok;
+}
+#endif
+
 RwBool
 psSelectDevice()
 {
@@ -943,6 +976,14 @@ psSelectDevice()
 #endif
 
 #ifdef MULTISAMPLING
+#ifdef FIX_BUGS
+	// librw only sets GLFW_SAMPLES above 1, so turning MSAA off kept the previous window's samples
+	glfwDefaultWindowHints();
+	// librw ignores a failed window creation and the game then crashes with no window: drop to a level the driver can do
+	while (FrontEndMenuManager.m_nPrefsMSAALevel > 0 && !CanCreateMultiSampledWindow(1 << FrontEndMenuManager.m_nPrefsMSAALevel))
+		FrontEndMenuManager.m_nPrefsMSAALevel--;
+	FrontEndMenuManager.m_nDisplayMSAALevel = FrontEndMenuManager.m_nPrefsMSAALevel;
+#endif
 	RwD3D8EngineSetMultiSamplingLevels(1 << FrontEndMenuManager.m_nPrefsMSAALevel);
 #endif
 	return TRUE;
