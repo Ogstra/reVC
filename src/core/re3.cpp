@@ -931,6 +931,23 @@ switchWeather(void)
 void
 DebugMenuPopulate(void)
 {
+#ifdef FIX_BUGS
+	// read only values, the game updates them every frame
+	extern int32 gDbgWindowW, gDbgWindowH, gDbgFramebufferW, gDbgFramebufferH, gDbgScalePercent;
+	extern int32 gDbgGameW, gDbgGameH, gDbgScreenW, gDbgScreenH, gDbgRefreshRate, gDbgWindowMode;
+	static const char *windowModes[] = { "Fullscreen", "Windowed", "Borderless" };
+	DebugMenuAddVar("Display", "Game resolution W (px)", &gDbgGameW, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Game resolution H (px)", &gDbgGameH, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Framebuffer W (px)", &gDbgFramebufferW, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Framebuffer H (px)", &gDbgFramebufferH, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Window W (points)", &gDbgWindowW, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Window H (points)", &gDbgWindowH, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Screen mode W (points)", &gDbgScreenW, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Screen mode H (points)", &gDbgScreenH, nil, 0, 0, 100000, nil);
+	DebugMenuAddVar("Display", "Display scale (%)", &gDbgScalePercent, nil, 0, 0, 1000, nil);
+	DebugMenuAddVar("Display", "Refresh rate (Hz)", &gDbgRefreshRate, nil, 0, 0, 1000, nil);
+	DebugMenuAddVar("Display", "Window mode", &gDbgWindowMode, nil, 0, 0, 2, windowModes);
+#endif
 	if(1){
 		static const char *weathers[] = {
 			"Sunny", "Cloudy", "Rainy", "Foggy", "Extrasunny", "Stormy"

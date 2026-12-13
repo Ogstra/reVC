@@ -1166,6 +1166,35 @@ SetMacPresentationHidden(bool hidden)
 }
 #endif
 
+#if defined(DEBUGMENU) && defined(FIX_BUGS)
+// Live values for the "Display" page of the debug menu
+int32 gDbgWindowW, gDbgWindowH, gDbgFramebufferW, gDbgFramebufferH, gDbgScalePercent;
+int32 gDbgGameW, gDbgGameH, gDbgScreenW, gDbgScreenH, gDbgRefreshRate, gDbgWindowMode;
+
+static void
+UpdateDisplayDebugInfo(void)
+{
+	GLFWwindow *window = PSGLOBAL(window);
+	if(window == nil) return;
+	float sx = 1.0f, sy = 1.0f;
+	glfwGetWindowSize(window, &gDbgWindowW, &gDbgWindowH);
+	glfwGetFramebufferSize(window, &gDbgFramebufferW, &gDbgFramebufferH);
+	glfwGetWindowContentScale(window, &sx, &sy);
+	gDbgScalePercent = (int32)(sx * 100.0f);
+	gDbgGameW = RsGlobal.maximumWidth;
+	gDbgGameH = RsGlobal.maximumHeight;
+	GLFWmonitor *monitor = glfwGetWindowMonitor(window);
+	if(monitor == nil) monitor = glfwGetPrimaryMonitor();
+	const GLFWvidmode *mode = monitor ? glfwGetVideoMode(monitor) : nil;
+	if(mode){
+		gDbgScreenW = mode->width;
+		gDbgScreenH = mode->height;
+		gDbgRefreshRate = mode->refreshRate;
+	}
+	gDbgWindowMode = FrontEndMenuManager.m_nPrefsWindowed;
+}
+#endif
+
 void psPostRWinit(void)
 {
 	RwVideoMode vm;
@@ -2473,6 +2502,9 @@ main(int argc, char *argv[])
 			glfwPollEvents();
 #ifdef GET_KEYBOARD_INPUT_FROM_X11
 			checkKeyPresses();
+#endif
+#if defined(DEBUGMENU) && defined(FIX_BUGS)
+			UpdateDisplayDebugInfo();
 #endif
 #ifndef MASTER
 			if (gbModelViewer) {
