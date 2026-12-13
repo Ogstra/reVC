@@ -922,8 +922,28 @@ void CPad::UpdateMouse()
 		}
 	}
 #else
+#ifdef FIX_BUGS
+	static bool mouseWasRead = false;
+	// A captured (disabled) cursor can't be outside the window. GLFW only reports the cursor entering, which
+	// doesn't happen when the cursor is captured while the window is already in front (macOS), so
+	// the mouse stayed off until the window was minimized and restored.
+	if ( IsForegroundApp() && (PSGLOBAL(cursorIsInWindow) || glfwGetInputMode(PSGLOBAL(window), GLFW_CURSOR) == GLFW_CURSOR_DISABLED) )
+#else
 	if ( IsForegroundApp() && PSGLOBAL(cursorIsInWindow) )
+#endif
 	{
+#ifdef FIX_BUGS
+		// While the mouse wasn't read, the cursor kept moving and lastMousePos stayed old. The first frame
+		// then saw a huge jump: the view snapped to the vertical limit and took seconds to come back.
+		if ( !mouseWasRead )
+		{
+			double x0, y0;
+			glfwGetCursorPos(PSGLOBAL(window), &x0, &y0);
+			PSGLOBAL(lastMousePos.x) = x0;
+			PSGLOBAL(lastMousePos.y) = y0;
+			mouseWasRead = true;
+		}
+#endif
 		double xpos = 1.0f, ypos;
 		glfwGetCursorPos(PSGLOBAL(window), &xpos, &ypos);
 		if (xpos == 0.f)
@@ -962,6 +982,10 @@ void CPad::UpdateMouse()
 		OldMouseControllerState = NewMouseControllerState;
 		NewMouseControllerState = PCTempMouseControllerState;
 	}
+#ifdef FIX_BUGS
+	else
+		mouseWasRead = false;
+#endif
 #endif
 }
 

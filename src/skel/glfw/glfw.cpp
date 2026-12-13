@@ -1104,6 +1104,12 @@ long _InputInitialiseMouse(bool exclusive)
 	if(glfwRawMouseMotionSupported())
 		glfwSetInputMode(PSGLOBAL(window), GLFW_RAW_MOUSE_MOTION, exclusive ? GLFW_TRUE : GLFW_FALSE);
 #endif
+#ifdef FIX_BUGS
+	// A disabled cursor is captured by the window. Moving it there doesn't report a cursor enter on
+	// every platform (macOS), so don't wait for one.
+	if(exclusive)
+		PSGLOBAL(cursorIsInWindow) = TRUE;
+#endif
 	return 0;
 }
 
@@ -1144,6 +1150,11 @@ void psPostRWinit(void)
 	glfwSetJoystickCallback(joysChangeCB);
 
 	_InputInitialiseJoys();
+#ifdef FIX_BUGS
+	// GLFW only reports changes. On macOS no enter event arrives when the window opens under the
+	// cursor, so mouse input stayed off until the window was minimized and restored.
+	PSGLOBAL(cursorIsInWindow) = glfwGetWindowAttrib(PSGLOBAL(window), GLFW_HOVERED) == GLFW_TRUE;
+#endif
 	_InputInitialiseMouse(false);
 
 #ifdef FIX_BUGS
