@@ -42,7 +42,13 @@
 	MENUACTION_CFO_DYNAMIC, "FEM_FRM", { new CCFODynamic(nil, nil, nil, FrameLimitDraw, FrameLimitButtonPress) }, 0, 0, MENUALIGN_LEFT,
 
 #if defined(IMPROVED_VIDEOMODE) && !defined(GTA_HANDHELD)
-	#define VIDEOMODE_SELECTOR MENUACTION_CFO_SELECT, "FEM_SCF", { new CCFOSelect((int8*)&FrontEndMenuManager.m_nPrefsWindowed, "VideoMode", "Windowed", screenModes, 2, true, ScreenModeAfterChange, true) }, 0, 0, MENUALIGN_LEFT,
+	// the GLFW build can also have a borderless window
+	#if defined RW_GL3 && !defined LIBRW_SDL2 && defined FIX_BUGS
+		#define SCREEN_MODE_COUNT 3
+	#else
+		#define SCREEN_MODE_COUNT 2
+	#endif
+	#define VIDEOMODE_SELECTOR MENUACTION_CFO_SELECT, "FEM_SCF", { new CCFOSelect((int8*)&FrontEndMenuManager.m_nPrefsWindowed, "VideoMode", "Windowed", screenModes, SCREEN_MODE_COUNT, true, ScreenModeAfterChange, true) }, 0, 0, MENUALIGN_LEFT,
 #else
 	#define VIDEOMODE_SELECTOR
 #endif
@@ -370,7 +376,7 @@ wchar* MultiSamplingDraw(bool *disabled, bool userHovering) {
 #endif
 
 #ifdef IMPROVED_VIDEOMODE
-const char* screenModes[] = { "FED_FLS", "FED_WND" };
+const char* screenModes[] = { "FED_FLS", "FED_WND", "FED_BDL" };
 void ScreenModeAfterChange(int8 before, int8 after)
 {
 	_psSelectScreenVM(FrontEndMenuManager.m_nPrefsVideoMode); // apply same resolution

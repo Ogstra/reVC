@@ -1137,6 +1137,35 @@ bool _InputMouseNeedsExclusive()
 	return !(vm.flags & rwVIDEOMODEEXCLUSIVE) || lastCursorMode == GLFW_CURSOR_HIDDEN;
 }
 
+#if defined(__APPLE__) && defined(FIX_BUGS)
+#include <dlfcn.h>
+// Hide the menu bar and the Dock while the borderless window is shown, or the menu bar covers its top.
+// This is NSApplicationPresentationHideDock | NSApplicationPresentationHideMenuBar, the menu bar can't be hidden alone.
+// The Objective-C runtime is called through dlsym, it is already loaded by GLFW and this keeps the build unchanged.
+static void
+SetMacPresentationHidden(bool hidden)
+{
+	typedef void *(*GetClassFn)(const char *);
+	typedef void *(*RegisterNameFn)(const char *);
+	typedef void *(*MsgSendFn)(void *, void *, ...);
+	GetClassFn getClass = (GetClassFn)dlsym(RTLD_DEFAULT, "objc_getClass");
+	RegisterNameFn registerName = (RegisterNameFn)dlsym(RTLD_DEFAULT, "sel_registerName");
+	void *msgSend = dlsym(RTLD_DEFAULT, "objc_msgSend");
+	if(!getClass || !registerName || !msgSend)
+		return;
+	void *app = ((void *(*)(void *, void *))msgSend)(getClass("NSApplication"), registerName("sharedApplication"));
+	if(app)
+		((void (*)(void *, void *, unsigned long))msgSend)(app, registerName("setPresentationOptions:"), hidden ? (2UL | 8UL) : 0UL);
+
+	// macOS draws a one pixel outline and a shadow around a borderless window, which showed on its 4 sides
+	typedef void *(*GetCocoaWindowFn)(GLFWwindow *);
+	GetCocoaWindowFn getCocoaWindow = (GetCocoaWindowFn)dlsym(RTLD_DEFAULT, "glfwGetCocoaWindow");
+	void *nsWindow = getCocoaWindow && PSGLOBAL(window) ? getCocoaWindow(PSGLOBAL(window)) : nil;
+	if(nsWindow)
+		((void (*)(void *, void *, bool))msgSend)(nsWindow, registerName("setHasShadow:"), !hidden);
+}
+#endif
+
 void psPostRWinit(void)
 {
 	RwVideoMode vm;
@@ -1172,6 +1201,24 @@ void psPostRWinit(void)
 		int winH = RsGlobal.maximumHeight;
 		int areaX = 0, areaY = 0, areaW = 0, areaH = 0;
 		GLFWmonitor *monitor = glfwGetPrimaryMonitor();
+		bool borderless = false;
+#if GLFW_VERSION_MAJOR > 3 || GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 3
+		// Borderless window: cover the whole screen without changing its video mode, so the desktop keeps its resolution.
+		// The frame buffer has all the pixels of the screen, on a Retina one that is twice the size in screen coordinates.
+		borderless = FrontEndMenuManager.m_nPrefsWindowed == 2 && monitor;
+#ifdef __APPLE__
+		SetMacPresentationHidden(borderless);
+#endif
+		glfwSetWindowAttrib(PSGLOBAL(window), GLFW_DECORATED, borderless ? GLFW_FALSE : GLFW_TRUE);
+		if(borderless){
+			const GLFWvidmode *screen = glfwGetVideoMode(monitor);
+			int monX = 0, monY = 0;
+			glfwGetMonitorPos(monitor, &monX, &monY);
+			glfwSetWindowSize(PSGLOBAL(window), screen->width, screen->height);
+			glfwSetWindowPos(PSGLOBAL(window), monX, monY);
+		}
+#endif
+		if(!borderless){
 #if GLFW_VERSION_MAJOR > 3 || GLFW_VERSION_MAJOR == 3 && GLFW_VERSION_MINOR >= 3
 		if(monitor)
 			glfwGetMonitorWorkarea(monitor, &areaX, &areaY, &areaW, &areaH);
@@ -1190,6 +1237,7 @@ void psPostRWinit(void)
 		glfwSetWindowSize(PSGLOBAL(window), winW, winH);
 		if(areaW > 0 && areaH > 0)
 			glfwSetWindowPos(PSGLOBAL(window), areaX + (areaW - winW) / 2, areaY + (areaH - winH) / 2);
+		}
 	}
 
 	// The frame buffer size callback can come too late (or not at all when the size didn't change),

@@ -3112,7 +3112,12 @@ CMenuManager::LoadSettings()
 			CFileMgr::Read(fileHandle, (char*)&m_nPrefsDepth, sizeof(m_nPrefsDepth));
 			CFileMgr::Read(fileHandle, (char*)&m_nPrefsWindowed, sizeof(m_nPrefsWindowed));
 			CFileMgr::Read(fileHandle, (char*)&m_nPrefsSubsystem, sizeof(m_nPrefsSubsystem));
+#if defined RW_GL3 && !defined LIBRW_SDL2 && defined FIX_BUGS
+			// 2 is the borderless window
+			if(m_nPrefsWindowed != 0 && m_nPrefsWindowed != 1 && m_nPrefsWindowed != 2){
+#else
 			if(m_nPrefsWindowed != 0 && m_nPrefsWindowed != 1){
+#endif
 				// garbage data from vanilla settings file
 				// let skeleton find something
 				m_nPrefsWidth = 0;

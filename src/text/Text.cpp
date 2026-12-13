@@ -121,6 +121,13 @@ CText::Get(const char *key)
 #else
 		outstr = mission_keyArray.Search(key, &result);
 #endif
+#ifdef FIX_BUGS
+	// the GXT files have no text for the borderless screen mode
+	if (!result && key[0] == 'F' && !strcmp(key, "FED_BDL")) {
+		static wchar borderless[] = { 'B','O','R','D','E','R','L','E','S','S',0 };
+		return borderless;
+	}
+#endif
 	return outstr;
 }
 
