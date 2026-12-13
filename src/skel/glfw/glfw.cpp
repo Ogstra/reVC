@@ -1126,6 +1126,12 @@ bool _InputMouseNeedsExclusive()
 	RwVideoMode vm;
 	RwEngineGetVideoModeInfo(&vm, GcurSelVM);
 
+#if defined(FIX_BUGS) && defined(__APPLE__)
+	// There is no exclusive mode on macOS, a fullscreen window is a normal window. A captured cursor
+	// can't be moved in the menu (the arrow stayed frozen in the middle of the screen), so always let
+	// the menu release it.
+	return true;
+#endif
 	// If windowed, free the cursor on menu(where this func. is called and DISABLED-HIDDEN transition is done accordingly)
 	// If it's fullscreen, be sure that it didn't stuck on HIDDEN.
 	return !(vm.flags & rwVIDEOMODEEXCLUSIVE) || lastCursorMode == GLFW_CURSOR_HIDDEN;
@@ -2067,8 +2073,22 @@ windowFocusCB(GLFWwindow* window, int focused) {
 	// and capture the cursor again when coming back
 	if (focused && !FrontEndMenuManager.m_bMenuActive) {
 		lastCursorMode = GLFW_CURSOR_DISABLED;
+#ifdef __APPLE__
+		// macOS forgets that the cursor was hidden when the window is minimized or another app takes
+		// over, but GLFW still thinks it is hidden and never hides it again. The arrow stayed visible
+		// in the middle of the window, frozen because the cursor is captured. Go through the normal
+		// mode so GLFW's state matches the system again.
+		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+#endif
 		glfwSetInputMode(window, GLFW_CURSOR, lastCursorMode);
 	}
+#ifdef __APPLE__
+	else if (focused && lastCursorMode != GLFW_CURSOR_NORMAL) {
+		// same for the menu, where the game draws its own cursor
+		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+		glfwSetInputMode(window, GLFW_CURSOR, lastCursorMode);
+	}
+#endif
 #endif
 }
 
