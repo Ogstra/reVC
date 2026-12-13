@@ -456,7 +456,7 @@ project "reVC"
 		links { "GL", "glfw" }
 
 	filter "platforms:bsd*gl3_glfw*"
-		links { "GL", "glfw", "sysinfo" }
+		links { "GL", "glfw" }
 		includedirs { "/usr/local/include" }
 		libdirs { "/usr/local/lib" }
 

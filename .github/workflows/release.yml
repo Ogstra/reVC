@@ -219,9 +219,38 @@ jobs:
           name: macos-${{ matrix.arch }}
           path: ${{ env.GAME }}-macos-${{ matrix.arch }}.zip
 
+  freebsd:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Build in FreeBSD VM
+        uses: vmactions/freebsd-vm@v1
+        with:
+          release: "14.2"
+          copyback: true
+          prepare: |
+            pkg install -y cmake ninja pkgconf git glfw openal-soft mpg123 libsndfile
+          run: |
+            cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DLIBRW_PLATFORM=GL3 -DLIBRW_GL3_GFXLIB=GLFW
+            cmake --build build
+      - name: Package
+        run: |
+          file build/src/${GAME}
+          mkdir -p package
+          cp -r gamefiles/. package/
+          cp -r licenses package/
+          cp build/src/${GAME} package/
+          tar -czf ${GAME}-freebsd-x64.tar.gz -C package .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: freebsd-x64
+          path: ${{ env.GAME }}-freebsd-x64.tar.gz
+
   release:
     if: startsWith(github.ref, 'refs/tags/')
-    needs: [tests, linux, windows, macos]
+    needs: [tests, linux, windows, macos, freebsd]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
